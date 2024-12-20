@@ -1,5 +1,5 @@
 # Zion Light
-A PHP framework, based on MRD (Model Route Display), an extension of the MVC Model
+A PHP framework, based on MRD (Model Route Display), an extension of the MVC Model for both web and API server
 
 
 ## Installation
