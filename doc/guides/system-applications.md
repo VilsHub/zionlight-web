@@ -1,6 +1,6 @@
 # System applications
 
-A system application is a small site inside your site, such as an admin panel. It has its own pages, sockets and API routes, and answers every address that starts with its name.
+A system application is a small site inside your site, such as an admin panel. It has its own pages and API routes, and answers every address that starts with its name.
 
 ## Mount one
 
@@ -12,18 +12,10 @@ $systemApps->config("desk", "apiId", "api");
 $systemApps->config("desk", "nameSpace", "vilshub/desk");
 $systemApps->config("desk", "configInUse", "system");
 $systemApps->config("desk", "routeFiles", [
-    "socket"     => "/http/routes/socket.php",
-    "content"    => "/http/routes/content.php",
-    "webHandler" => "/http/handlers/web.php",
+    "pages"      => "/http/routes/pages.php",
     "apiHandler" => "/http/handlers/api.php"
 ]);
-$systemApps->config("desk", "displayMaps", [
-    "displayDir"   => "display",
-    "loadDirName"  => "contents/load",
-    "xhrDirName"   => "contents/xhr",
-    "plugsDir"     => "plugs",
-    "fragmentsDir" => "fragments"
-]);
+$systemApps->config("desk", "displayDir", "display");
 ```
 
 | Setting | Meaning |
@@ -32,8 +24,8 @@ $systemApps->config("desk", "displayMaps", [
 | `apiId` | The second segment of its API routes: `/desk/api/...` |
 | `nameSpace` | Its folder |
 | `configInUse` | Where that folder is: `system` for `app/data/`, `vendor` for a Composer package in `app/lib/vendor/` |
-| `routeFiles` | Its route files, inside its folder |
-| `displayMaps` | Its display folders. The last four are inside each block |
+| `routeFiles` | Its list of pages and its API routes, inside its folder |
+| `displayDir` | Its display folder, inside its folder |
 
 Set `nameSpace` and `configInUse` before the last two.
 
@@ -42,55 +34,26 @@ Set `nameSpace` and `configInUse` before the last two.
 
 ## Its pages
 
-The application chooses its own blocks and passes its own routes. `http/handlers/web.php` in its folder:
+`http/routes/pages.php` in its folder works as [your own](page-routing.md). Patterns and groups are full addresses, and files are relative to its display folder:
 
 ```php
 <?php
-$routes = require($systemApp->routeFiles->content);
-$block  = $systemAppsHandler->getDisplayBlock("desk", "main", "main.php");
-$base   = $systemAppsHandler->getLoadBase("desk", "main");
-
-$app->router->listen($block, $base, $routes);
-$app->router->error();
+return [
+    "groups" => [
+        "/desk" => ["layout" => "main/layout.php", "title" => "Desk", "guard" => "Admin"]
+    ],
+    "routes" => [
+        "deskHome" => ["pattern" => "/desk", "content" => "main/pages/index.php"],
+        "deskUser" => ["pattern" => "/desk/user/;id:[0-9]+", "content" => "main/pages/user.php"]
+    ]
+];
 ```
 
-Its `http/routes/content.php` lists full addresses, and needs a `/` entry like your own:
+`/desk` opens `display/main/pages/index.php` in its folder.
 
-```php
-<?php
-return array(
-    "/"                      => "/root",
-    "/desk"                  => "/root",
-    "/desk/:user/{^[0-9]+$}" => "/root"
-);
-```
-
-`/desk` opens `display/main/contents/load/root/index.php` in its folder, and `/desk/user/5` opens `user.php`.
-
-## Its layout
-
-In its blocks, `$systemAppsHandler` gives its own fragments, and `plugToSocket()` takes the application as a second argument. `display/main/main.php`:
-
-```php
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <?php $systemAppsHandler->getFragment("desk", "main", "head.php"); ?>
-    <?php $app->router->plugToSocket("links", $systemAppsHandler->desk); ?>
-  </head>
-  <body><?php $app->router->showContent; ?></body>
-</html>
-```
-
-Its `http/routes/socket.php` works as [your own](plug-and-socket.md), with paths inside its folder:
-
-```php
-<?php
-$plugs = dirname(__DIR__, 2)."/display/main/plugs/";
-return array(
-    "links" => ["user" => $plugs."userLinks.php"]
-);
-```
+- Your own groups and `everyPage` do not reach its pages, so give it guards of its own.
+- An error status it has no file for shows the error page of your site.
+- Its files also have `$systemApp`, the settings it was mounted with.
 
 ## Its API routes
 
@@ -106,3 +69,7 @@ Request::get("/desk/api/status", function(){
 ```
 
 Its classes are not in your project's class list. Load them yourself, or ship the application as a Composer package with its own `autoload`.
+
+## Check the pages
+
+`php zlight check:pages` checks the pages of each application after those of the site. It finds the classes named in `data` through Composer, so run `composer dump-autoload -o` first. A class that only the application loads by itself is reported as missing, though its page works.

@@ -6,10 +6,8 @@ Where everything goes, and what happens between a request and its page.
 
 | Path | What it holds |
 |---|---|
-| `display/` | Your pages, one folder per [display block](blocks-and-contents.md) |
-| `http/routes/content.php` | The routes of your pages |
-| `http/routes/socket.php` | Which [plug](plug-and-socket.md) goes into which socket |
-| `http/handlers/web.php` | Chooses the display block for an address |
+| `display/` | Your pages: [layouts, sections](layouts-and-sections.md) and contents |
+| `http/routes/pages.php` | The [list of pages](page-routing.md): address, contents, layout and guards |
 | `http/handlers/api.php` | Your [API routes](api-routes.md) |
 | `app/lib/classes/application/` | Your classes: `controllers/`, `models/`, `queries/`, `services/`, `middlewares/` |
 | `app/lib/traits/application/` | Your traits |
@@ -28,17 +26,17 @@ The framework itself is in `app/init.php`, `app/lib/classes/system/`, `app/lib/t
 
 ```diagram
 page-life.svg
-An address becomes a page in two choices: web.php picks the display block, the router picks the contents. An address under /api takes the other path.
+The router finds the page's route, its guards let the visitor in, then its layout prints it. An address under /api takes the other path.
 ```
 
 1. The web server sends every address that is not a file to `public/index.php`, which runs `app/init.php`.
-2. Settings and routes are loaded, the session starts, and `.env` is read.
-3. An address under `/api` goes to `http/handlers/api.php`. Every other one goes on to `http/handlers/web.php`.
-4. `web.php` chooses a display block, the layout for this part of the site.
-5. The router finds the content file for the address. Without one, the 404 page is shown and the block does not run.
-6. The block runs. It prints the shared parts, its sockets take in the page's plugs, and `showContent` prints the contents.
+2. Settings are loaded, the session starts, `.env` is read, and then the list of pages.
+3. An address under `/api` goes to `http/handlers/api.php`. For every other one the router looks for a route. Without one, the 404 page is shown.
+4. The page's guards run. Unless all of them say yes, the visitor gets the 403 page or is sent elsewhere.
+5. The route's data function runs, if it has one.
+6. The layout runs, and prints the title, the sections and the contents.
 
-Output is held back until the request ends. A plug can therefore still redirect or send a status, even after HTML was printed.
+Output is held back until the request ends. A content file can therefore still show the 404 page, even after HTML was printed.
 
 The database connects only when a model is first loaded, so pages that need no data never wait for it.
 

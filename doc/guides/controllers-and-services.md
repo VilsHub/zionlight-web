@@ -31,6 +31,8 @@ public function show($id){
 }
 ```
 
+A method can also [load the data of a page](page-routing.md#load-data-before-the-page). It then receives the page instead, and returns a list.
+
 Set the status with PHP's own `http_response_code()`. Without it the answer is 200.
 
 ## Services

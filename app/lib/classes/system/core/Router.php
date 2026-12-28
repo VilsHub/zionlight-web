@@ -1,483 +1,350 @@
 <?php
 namespace vilshub\router;
 
-use Error;
-use vilshub\helpers\Get;
-use vilshub\helpers\Style;
-use vilshub\validator\Validator;
+use \ErrorHandler;
+use \Error;
 use \Route;
 
-/**f
- * 
+/**
+ * Opens the page of an address. The pages are listed in one file, http/routes/pages.php
  */
-  class Router
-  {
-    private $displayBase        = null;
-    private $error404File       = null;
-    private $error404URL        = null;
-    private $displayFile        = null;
-    private $data               = [];
-    private $defaultBaseFile    = "index";
-    private $params             = [];
-    private $routes             = null;
-    private $dynamicRoute       = false;
-    private $maintenanceURL     = null;
-    private $maintenanceMode    = false;
-    private $socketFiles        = [];
-    private $appSocketFiles     = [];
-    private $url;
-    private $config;
-    private $maskExtension      = ".php";
-    private $wordSeperator      = "-";
-    private $useWordSeperator   = false;
+class Router
+{
+  const FILE_KEYS   = ["everyPage", "errors", "groups", "routes"];
+  const GROUP_KEYS  = ["layout", "title", "guard", "sections"];
+  const ROUTE_KEYS  = ["pattern", "layout", "content", "title", "guard", "data", "sections"];
 
-    function __construct($routes, $socketFiles, $config){
-      $this->url          = Route::path($_SERVER["REQUEST_URI"]);
-      parse_str((string) parse_url($_SERVER["REQUEST_URI"], PHP_URL_QUERY), $this->params);
-      $this->socketFiles  = $socketFiles;
-      $this->routes       = $routes;
-      $this->config       = $config;
+  public $maintenanceMode = false;
+  public $maintenanceURL  = "/maintenance";
+
+  private $config;
+  private $file       = "";   //the pages file in use, named in error messages
+  private $displayDir = "";
+  private $pages      = [];
+  private $errors     = [];   //status => file, with its full path
+  private $page       = null; //the page being shown
+
+  function __construct($config){
+    $this->config = $config;
+  }
+
+  public function __get($name){
+    if($name == "page") return $this->page;
+    trigger_error("Unknown property Router->{$name}", E_USER_WARNING);
+    return null;
+  }
+
+  public function load($file, $displayDir){
+    /**
+     * Reads a pages file. A system application loads its own after the one of the site, whose error pages it keeps
+     * for each status it has none for
+     */
+    if(!is_file($file)) throw new Error("The pages file {$file} does not exist");
+    $config = $this->config;
+    $pages  = require($file);
+
+    $this->file       = $file;
+    $this->displayDir = rtrim($displayDir, "/\\");
+    if(!is_array($pages)) $this->fail("must return an array");
+    $this->checkKeys($pages, self::FILE_KEYS, "the file");
+    $this->pages = $pages + array_fill_keys(self::FILE_KEYS, []);
+    foreach(self::FILE_KEYS as $key){
+      if(!is_array($this->pages[$key])) $this->fail("needs a list for '{$key}'");
+    }
+    $this->checkSections($this->pages["everyPage"], "everyPage");
+    foreach($this->pages["groups"] as $prefix => $group){
+      $prefix = (string) $prefix;
+      if($prefix === "" || $prefix[0] != "/" || strpos($prefix, ";") !== false) $this->fail("has the group '{$prefix}'. A group is the start of an address, such as '/admin', without values");
+      if(!is_array($group)) $this->fail("needs a list for the group '{$prefix}'");
+      $this->checkKeys($group, self::GROUP_KEYS, "the group '{$prefix}'");
+      if(isset($group["sections"])) $this->checkSections($group["sections"], "the sections of the group '{$prefix}'");
+    }
+    foreach($this->pages["errors"] as $status => $path) $this->errors[(int) $status] = $this->path($path);
+  }
+
+  public function show(){
+    $path = Route::path($_SERVER["REQUEST_URI"]);
+
+    if($this->maintenanceMode && rtrim($path, "/") != rtrim($this->maintenanceURL, "/")){
+      redirectAndExit($this->maintenanceURL);
     }
 
-    private function setFile($file){
-      //Set target file
-        $this->displayFile = $file;
+    $found = $this->find($path);
+    if($found === null) $this->showError(404);
+
+    parse_str((string) parse_url("http://x".$_SERVER["REQUEST_URI"], PHP_URL_QUERY), $query);
+    $this->page = new Page($this, $found["name"], $found["settings"], $found["params"], $query);
+    $this->page->open();
+  }
+
+  public function find($path){
+    /**
+     * @return array|null the name, settings and values of the route that fits the address
+     */
+    $segments = self::segments($path);
+    if($segments === null) return null;
+
+    $withValues = [];
+    foreach($this->pages["routes"] as $name => $route){
+      $pattern = $this->pattern($name, $route);
+      if(strpos($pattern, "/;") !== false){
+        $withValues[$name] = $pattern;
+      }else if(self::split($pattern) === $segments){
+        return ["name" => $name, "settings" => $this->settings($name, $segments), "params" => []];
+      }
     }
-    private function checkDir($dir, $msg=null){
-        if(is_dir($dir)){
-          return true;
+
+    //An address written out in full goes before a pattern that would also take it
+    foreach($withValues as $name => $pattern){
+      $params = $this->match($name, self::split($pattern), $segments);
+      if($params !== null) return ["name" => $name, "settings" => $this->settings($name, $segments), "params" => $params];
+    }
+    return null;
+  }
+
+  public function url($name, $values = [], $query = []){
+    if(!isset($this->pages["routes"][$name])) $this->fail("has no route '{$name}' to make an address for");
+    $parts = [];
+    foreach(self::split($this->pattern($name, $this->pages["routes"][$name])) as $part){
+      if($part !== "" && $part[0] == ";"){
+        [$key, $expression] = self::value($part);
+        $value = $values[$key] ?? null;
+        if(!is_scalar($value) || (string) $value === "") $this->fail("needs the value '{$key}' to make an address for the route '{$name}'");
+        if(!$this->fits($name, $expression, (string) $value)) $this->fail("has the route '{$name}', whose value '{$key}' does not fit its pattern");
+        $part = (string) $value;
+      }
+      $parts[] = rawurlencode($part);
+    }
+    return "/".implode("/", $parts).($query ? "?".http_build_query($query) : "");
+  }
+
+  public function showError($status){
+    /**
+     * Shows the error page of a status in place of what was printed so far, and ends the request
+     */
+    $status = (int) $status;
+    if(ErrorHandler::$json || !isset($this->errors[$status]) || !is_file($this->errors[$status])){
+      ErrorHandler::respond($status, [403 => "Access denied", 404 => "Not found"][$status] ?? "Error");
+      exit;
+    }
+    while(ob_get_level() && @ob_end_clean());
+    if(!headers_sent()) http_response_code($status);
+    self::includeFile($this->errors[$status], $this->page);
+    exit;
+  }
+
+  public function sectionFiles($settings, $name){
+    /**
+     * @return array the files of a section, none when this page leaves it empty
+     */
+    if(array_key_exists($name, $settings["sections"])){
+      $files = $settings["sections"][$name];
+      if($files === null || $files === false) return [];
+      return array_map([$this, "path"], array_values((array) $files));
+    }
+
+    //Empty here. A name found nowhere in the file is a spelling mistake
+    foreach(array_merge([["sections" => $this->pages["everyPage"]]], $this->pages["groups"], $this->pages["routes"]) as $holder){
+      if(array_key_exists($name, $holder["sections"] ?? [])) return [];
+    }
+    trigger_error("The section '{$name}' is not in {$this->file}, nothing was printed", E_USER_WARNING);
+    return [];
+  }
+
+  public function path($file){
+    if(!is_string($file) || $file === "") $this->fail("needs a file name where it has ".gettype($file));
+    return $this->displayDir."/".ltrim($file, "/");
+  }
+
+  public function fail($message){
+    throw new Error("{$this->file} {$message}");
+  }
+
+  public static function includeFile($file, $page){
+    //A function of its own, so that a display file sees these variables only
+    if(!is_file($file)) throw new Error("The display file {$file} does not exist");
+    (static function() use ($file, $page){
+      global $app, $systemApp;
+      include($file);
+    })();
+  }
+
+  public function check(){
+    /**
+     * Reads every route, not only the one of an address. Used by php zlight check:pages
+     * @return array [["name", "pattern", "content", "guards", "problems"], ...]
+     */
+    $list = []; $seen = [];
+    foreach($this->pages["routes"] as $name => $route){
+      $row = ["name" => $name, "pattern" => "", "content" => "", "guards" => [], "problems" => []];
+      try {
+        $row["pattern"] = $this->pattern($name, $route);
+        $segments = self::split($row["pattern"]);
+        $shape = [];
+        foreach($segments as $part){
+          if($part !== "" && $part[0] == ";"){
+            [$key, $expression] = self::value($part);
+            $this->fits($name, $expression, "");
+            $shape[] = ";".$expression;
+          }else{
+            $shape[] = $part;
+          }
+        }
+        $shape = implode("/", $shape);
+        if(isset($seen[$shape])) $row["problems"][] = "is never reached, '{$seen[$shape]}' takes the same addresses";
+        $seen[$shape] = $seen[$shape] ?? $name;
+
+        $settings = $this->settings($name, $segments);
+        $row["content"] = $settings["content"];
+        foreach($settings["guard"] as $guard){
+          $row["guards"][] = is_string($guard) ? $guard : "a function";
+          if(!is_string($guard)) continue;
+          [$class, $method] = self::handler($guard);
+          $file = $this->config->middlewaresDir."/".ucwords($class).".php";
+          if(!is_file($file)){
+            $row["problems"][] = "the guard {$guard} has no file {$file}";
+          }else{
+            require_once($file); //as the loader does
+            if(!method_exists($class, $method)) $row["problems"][] = "the guard {$guard} has no method {$method}()";
+          }
+        }
+        if(is_string($settings["data"])){
+          [$class, $method] = self::handler($settings["data"]);
+          if(!class_exists($class) || !method_exists($class, $method)) $row["problems"][] = "the data {$settings["data"]} is not a method of a class";
+        }
+        $files = [$settings["content"], $settings["layout"]];
+        foreach($settings["sections"] as $section) $files = array_merge($files, array_values((array) $section));
+        foreach($files as $file){
+          if($file !== null && $file !== false && !is_file($this->path($file))) $row["problems"][] = "the file display/{$file} does not exist";
+        }
+      }catch(\Throwable $problem){
+        $row["problems"][] = $problem->getMessage();
+      }
+      $list[] = $row;
+    }
+    foreach($this->errors as $status => $file){
+      if(!is_file($file)) $list[] = ["name" => "errors", "pattern" => (string) $status, "content" => "", "guards" => [], "problems" => ["the file {$file} does not exist"]];
+    }
+    return $list;
+  }
+
+  private function settings($name, $segments){
+    /**
+     * What the route says, on top of what its groups say, on top of everyPage. Groups are found by the address and
+     * not by where the route is written, so no page under a guarded address can miss the guard.
+     */
+    $route    = $this->pages["routes"][$name];
+    $settings = ["layout" => null, "title" => "", "guard" => [], "sections" => $this->pages["everyPage"]];
+
+    $groups = [];
+    $lower  = array_map("strtolower", $segments); //in any letter case, a guard may cover more but never less
+    foreach($this->pages["groups"] as $prefix => $group){
+      $start = array_map("strtolower", self::split($prefix));
+      if(array_slice($lower, 0, count($start)) === $start) $groups[] = [count($start), $group];
+    }
+    usort($groups, fn($a, $b) => $a[0] <=> $b[0]); //the longest address last, it is the most exact
+
+    foreach([...array_column($groups, 1), $route] as $level){
+      if(array_key_exists("guard", $level)){
+        if($level["guard"] === false){
+          $settings["guard"] = [];
         }else{
-          if($msg == null){
-            trigger_error(" the directory ".Style::color($dir, "black")." does not exist");
-          }else{
-            trigger_error($msg);
-          }
-        };
-    }
-    private function displayDefaultBaseFile($baseDir, $data=[]){
-      $parsedDefaultBaseFile = explode(".php", $this->defaultBaseFile);
-      $filePath = $baseDir."/".$parsedDefaultBaseFile[0].".php";
-      $status = false;
-      if (count($data) > 0) $this->data = $data;
-
-      if(file_exists($filePath)){
-        $this->setFile($filePath);
-        $status = true;
-      }
-
-      return $status;
-    }
-    private function unmaskExtenstion($fileName){
-      if ($this->useWordSeperator){
-        $fileName = str_replace($this->wordSeperator, "", $fileName);
-      }
-      return str_replace($this->maskExtension, "", $fileName);
-    }
-    private function setData($data){
-      $this->data = $data;
-    }
-    //The file exists under this very name. Windows also opens a file by its short name (MEMBER~1.PHP), which would
-    //show a page without its plugs
-    private function pageFileExist($filePath){
-      if(!file_exists($filePath)) return false;
-      return in_array(strtolower(basename($filePath)), array_map("strtolower", scandir(dirname($filePath)) ?: []), true);
-    }
-    private function displayFileExist($displayBase, $fileName){
-      $status = [
-        "exist"    =>  false,
-        "fileName"  =>  null 
-      ];
-
-      //unmask extension
-      $fileName  = $this->useWordSeperator? $this->unmaskExtenstion($fileName) : $fileName;
-      $filePath  = $displayBase."/".$fileName.".php";
-
-      $status["exist"]    = $this->pageFileExist($filePath);
-      $status["fileName"] = $fileName;
-      $status["filePath"] = $filePath;
-
-      return $status;
-    }
-    private function checkTargetFile($displayBase, $fileName=null, $id=[]){
-
-      if(strpos((string) $fileName, "\\") !== false) return false; //a directory separator on Windows
-
-      //unmask extension
-      $fileName           = $this->unmaskExtenstion($fileName);
-      $filePath           = $displayBase."/".$fileName.".php";
-    
-      if($fileName != null){//has file to check
-        if($this->pageFileExist($filePath)){//file exist
-          $this->setFile($filePath);
-          $this->setData($id);
-          return true;
+          $guards = is_array($level["guard"]) ? array_values($level["guard"]) : [$level["guard"]];
+          if(!$guards) $this->fail("has an empty guard for '{$name}'. Write false to leave a page open");
+          foreach($guards as $guard) $this->checkHandler($guard, "guard", $name);
+          $settings["guard"] = array_merge($settings["guard"], $guards);
         }
       }
-    }
-    private function checkAndDisplay($file, $data, $base, $includeDefault){ 
-      if(!$this->checkTargetFile($base, $file, $data)){
-        $this->setData($data);
-        if ($includeDefault === true) $this->displayDefaultBaseFile($base);
+      if(array_key_exists("layout", $level)) $settings["layout"] = $level["layout"] === false ? null : $level["layout"];
+      if(isset($level["title"])) $settings["title"] = $level["title"];
+      if(isset($level["sections"])){
+        $this->checkSections($level["sections"], "the sections of '{$name}'");
+        $settings["sections"] = array_merge($settings["sections"], $level["sections"]);
       }
     }
 
-    private function checkForDynamicRoute($displayBase){
+    if(!isset($route["content"])) $this->fail("has no content for the route '{$name}'");
+    if(isset($route["data"])) $this->checkHandler($route["data"], "data", $name);
+    return $settings + ["content" => $route["content"], "data" => $route["data"] ?? null];
+  }
 
-      if($this->dynamicRoute){
-        foreach ($this->routes as $key => $value) {
+  private function pattern($name, $route){
+    if(!is_array($route)) $this->fail("needs a list for the route '{$name}'");
+    $this->checkKeys($route, self::ROUTE_KEYS, "the route '{$name}'");
+    $pattern = $route["pattern"] ?? null;
+    if(!is_string($pattern) || $pattern === "" || $pattern[0] != "/") $this->fail("needs a pattern that starts with / for the route '{$name}'");
+    return $pattern;
+  }
 
-          $dynamicSegment = Route::dynamicInfo($key, $this->url);
-          if($dynamicSegment["matched"] === TRUE){
-            //get display file
-            if($dynamicSegment["displayFile"] != null){ //use the defaultBaseFile as display file
-              $rootBase = $displayBase.$this->routes[$key];
-              $displayFile = ($dynamicSegment["displayFile"] == "default")?$this->defaultBaseFile:$dynamicSegment["displayFile"];
-              $this->checkAndDisplay($displayFile,  $dynamicSegment["data"], $rootBase, false, false);
-              break;
-            }
-          }else{
-            continue;
-          }
-        }
-      }
-
-    }
-
-    private function isDynamicRoute($route){
-      if($this->dynamicRoute){
-          $routeType = Route::type($route);
-          if($routeType == "static"){
-            return false;
-          }else{
-            return true;
-          };
-
-      }else{
-        return false;
+  private function match($name, $parts, $segments){
+    if(count($parts) != count($segments)) return null;
+    $params = [];
+    foreach($parts as $i => $part){
+      if($part !== "" && $part[0] == ";"){
+        [$key, $expression] = self::value($part);
+        if($segments[$i] === "" || !$this->fits($name, $expression, $segments[$i])) return null;
+        $params[$key] = $segments[$i];
+      }else if($part !== $segments[$i]){
+        return null;
       }
     }
+    return $params;
+  }
 
-    private function matchForDynamicRoute($route){
-      $dynamicSegment = Route::dynamicInfo($route, $this->url);
-      return $dynamicSegment["matched"] === TRUE;
-    }
+  private function fits($name, $expression, $value){
+    if($expression === null) return true;
+    //The whole value has to fit, so [0-9]+ does not take abc1
+    $result = @preg_match("~^(?:".str_replace("~", "\\~", $expression).")$~Du", $value);
+    if($result === false) $this->fail("has an expression that is not valid in the route '{$name}': {$expression}");
+    return $result === 1;
+  }
 
-    private function redirect($url){
-      header("Location: {$url}");
-    }
+  private function checkHandler($handler, $key, $name){
+    if($handler instanceof \Closure) return;
+    if(is_string($handler) && preg_match('/^[A-Za-z_]\w*(@[A-Za-z_]\w*)?$/D', $handler) && ($key == "guard" || strpos($handler, "@"))) return;
+    $this->fail("has a {$key} for '{$name}' that is not a function or a name such as 'Class@method'");
+  }
 
-    public function __set($propertyName, $value){
-      switch ($propertyName) {
-        case 'error404File':
-          $msg =  " Invalid property value, ".Style::color(__CLASS__."->", "black").Style::color($propertyName, "black")." value must be a string of URL e.g. ".Style::color("'/error/e404'", "blue");
-          Validator::validateString($value,  $msg);
-          $this->error404File = $value;
-          break;
-        case 'error404URL':
-          $msg =  " Invalid property value, ".Style::color(__CLASS__."->", "black").Style::color($propertyName, "black")." value must be a string of URL e.g. ".Style::color("'/error/e404'", "blue");
-          Validator::validateString($value,  $msg);
-          $this->error404URL = $value;
-          break;
-        case 'maintenanceURL':
-          $msg =  " Invalid property value, ".Style::color(__CLASS__."->", "black").Style::color($propertyName, "black")." value must be a string of URL e.g. ".Style::color("'/maintenance'", "blue");
-          Validator::validateString($value,  $msg);
-          $this->maintenanceURL = $value;
-          break;
-        case 'defaultBaseFile':
-          $msg =  " Invalid property value, ".Style::color(__CLASS__."->", "black").Style::color($propertyName, "black")." value must be a string of file name e.g ".Style::color("index.php", "blue");
-          Validator::validateString($value,  $msg);
-          $this->defaultBaseFile = rtrim($value, ".php");
-          break;
-        case 'dynamicRoute':
-          $msg =  " Invalid property value, ".Style::color(__CLASS__."->", "black").Style::color($propertyName, "black")." value must be a boolean";
-          Validator::validateBoolean($value,  $msg);
-          $this->dynamicRoute = $value;
-          break;
-        case 'maintenanceMode':
-          $msg =  " Invalid property value, ".Style::color(__CLASS__."->", "black").Style::color($propertyName, "black")." value must be a boolean";
-          Validator::validateBoolean($value,  $msg);
-          $this->maintenanceMode = $value;
-          break;
-        case 'maskExtension':
-          $msg =  " Invalid property value, ".Style::color(__CLASS__."->", "black").Style::color($propertyName, "black")." value must be a string";
-          Validator::validateString($value,  $msg);
-          $this->maskExtension = $value;
-          break;
-        case 'wordSeperator':
-          $msg =  " Invalid property value, ".Style::color(__CLASS__."->", "black").Style::color($propertyName, "black")." value must";
-          Validator::validateString($value,  $msg." be a string");
-          if (strlen($value) > 1) trigger_error($msg." not be more than a character");
-          $this->wordSeperator = $value;
-          break;
-        case 'useWordSeperator':
-          $msg =  " Invalid property value, ".Style::color(__CLASS__."->", "black").Style::color($propertyName, "black")." value must be a boolean";
-          Validator::validateBoolean($value,  $msg);
-          $this->useWordSeperator = $value;
-          break;
-        default:
-          trigger_error(" unknown property ".Style::color(__CLASS__."->", "black").Style::color($propertyName, "red"), E_USER_NOTICE) ;
-          break;
-      }
-    }
-
-    public function __get($propertyName){
-      switch ($propertyName) {
-        case 'data':
-          return $this->data;
-          break;
-        case 'params':
-          return $this->params;
-          break;
-        case 'showContent':
-          global $app;
-          extract(["router" => $app]);
-          include($this->displayFile);
-          break;
-      }
-    }
-
-    public function listen($block, $displayBase, $routes=null){
-        $url = $this->url;
-        
-        if ($this->maintenanceMode) {
-          if(rtrim($url, "/") != rtrim($this->maintenanceURL, "/")){
-            $this->redirect($this->maintenanceURL);
-            exit; //the requested page must not be sent with the redirect
-          }
-        };
-        $this->routes = $routes == null ? $this->routes:$routes;
-        ob_start();
-
-        //validate argument
-        $msg =  "Invalid argument type, ".Style::color(__CLASS__."->", "black").Style::color("listen(.x..)", "black")." method argument 2 must be a string";
-        Validator::validateString($displayBase,  $msg);
-
-        if(!file_exists($block)){
-          trigger_error("The specified block file ".Style::color("'".$block."'", "black").", does not exist");
-        }
-
-        if($routes == null){
-          if(!isset($this->routes["/"])){
-            trigger_error("At least, a root '/' route must be defined, define using the ".Style::color(__CLASS__."->", "black").Style::color("routesMapDir", "black") . " propety. Example ".Style::color("routerObj->routesMapDir = ['/' => '/root']", "blue"));
-          }else{
-            //check if directory exist
-            if(!$this->checkDir($displayBase.$this->routes["/"],  "The root '/' route display base ".Style::color("'".$this->routes["/"]."'", "black")." specified, does not exist relative to the block display base ".Style::color($displayBase."/", "black")));
-          }
-        }
-        
-        if($url == "/"){//root        
-          //check for default base file
-          $rootBase = $displayBase.$this->routes["/"];
-         
-          if(!$this->displayDefaultBaseFile($rootBase)) trigger_error("No defaultDisplayFile (".Style::color($this->defaultBaseFile.".php", "black"). ") found for the '/' block home page for)");
-
-        }else{
-          $trimUrl          = trim($url, "/");
-          $parsedURL        = rtrim($url, "/");
-
-          $urlFragments     = explode("/", $trimUrl);
-          $urlTotalSegments = count($urlFragments);
-
-          if(isset($this->routes[$parsedURL])){//has a defined route
-
-            $routeBase = $displayBase.$this->routes[$parsedURL];
-            //check if trail exist as file
-            $fileInfo = $this->displayFileExist($routeBase, $trimUrl);
-
-            if ($fileInfo["exist"]){
-              $this->setFile($fileInfo["filePath"]);
-            }else{
-              //try and display default file 
-              $this->displayDefaultBaseFile($routeBase, []);
-            }
-
-          }else{
-
-            if ($urlTotalSegments == 1){ // Check against the / route for display file
-              $rootBase = $displayBase.$this->routes["/"];   
-              $this->checkTargetFile($rootBase, $urlFragments[0], []);
-            }else{
-              foreach ($this->routes as $routeDefinition => $routeDisplayBase) {
-              
-                $parsedRoute          = trim($routeDefinition, "/");
-                $routeSegments        = explode("/", $parsedRoute);
-                  
-                if ($urlTotalSegments == 1){
-                  // if route difinition is not dynamic skip
-                  if ($this->isDynamicRoute($routeSegments[0])){
-                    //try matching th regular expression
-                    if ($this->matchForDynamicRoute($routeSegments[0])){
-                      $parsedRouteSegment = rtrim($routeSegments[0], ":");
-                      $routeBase = $displayBase.$this->routes["/".$parsedRouteSegment];
-                      
-                      //check and display default file, if true pass dynamic segment as data
-                      $this->displayDefaultBaseFile($routeBase, [$urlFragments[0]]);
-                    }else{
-                      continue;
-                    }
-                  }else{
-                    continue;
-                  }
-                }else if($urlTotalSegments > 1){
-                
-                    if ($this->isDynamicRoute($parsedRoute)){
-
-                      // check if against all route trails
-                      $this->checkForDynamicRoute($displayBase);
- 
-                    }else{
-                      //one or both segments may be dynamic
-                      //extract the last segment from url, and check if the route is defined without the last trail in url
-                      $lastURLSegment = $urlFragments[$urlTotalSegments-1];
-                      $temp = $urlFragments;
-                      unset($temp[$urlTotalSegments-1]);
-                      $extractedURL = implode("/", $temp);
-
-                      if(isset($this->routes["/".$extractedURL])){//has a defined route
-                        //check if last trail exist as file, then display it, else 404 as route is not dynamic
-                        $routeBase = $displayBase.$this->routes["/".$extractedURL];
-                        $this->checkTargetFile($routeBase, $lastURLSegment, []);
-                      }
-                      
-                    }
-
-                }
-                
-              }
-            }
-          }
-        }
-
-        if($this->displayFile != null){
-           //insert block
-           global $app, $systemApp, $systemAppsHandler;
-           extract(["app" => $app, "systemApp" => json_decode(json_encode($systemApp)), "systemAppsHandler" => $systemAppsHandler]);
-           require($block);
-        }
-        ob_flush();
-    }
-
-    public function error(){
-      if($this->displayFile == null){ //show 404 error
-        if($this->error404File == null){
-          \ErrorHandler::respond(404, "Route not found");
-          return;
-        }
-        $this->displayFile = $this->error404File;
-        require($this->displayFile);
-      }
-    }
-
-    public function showError($type){
-      switch ($type) {
-        case '404':
-          if(file_exists($this->error404File)){
-            while(ob_get_level() && @ob_end_clean()); //the part of the page printed so far
-            require($this->error404File);
-            die;
-          }else{
-            trigger_error("No ".Style::color($type, "black")." error file found");
-          }
-          break;
-        default:
-          # code...
-          break;
-      }
-    }
-
-    //A segment as the page lookup reads it. Every address that opens a page must fit the same socket keys, or a
-    //guard plug could be passed by writing the address differently (/ac-count, or /Account on Windows)
-    private function socketSegment($segment){
-      return strtolower($this->unmaskExtenstion($segment));
-    }
-
-    private function fragmentCheck($trimUrl, $key){
-      $keysSegments = array_map([$this, "socketSegment"], explode("|",$key));
-      $status  = null;
-      $totalKeysSegments = count($keysSegments);
-      if($totalKeysSegments == 2){
-        //both segments must exist, the second one after the first
-        $first  = array_search($keysSegments[0], $trimUrl, true);
-        $status = $first !== false && in_array($keysSegments[1], array_slice($trimUrl, $first + 1), true);
-      }else if($totalKeysSegments == 1){
-
-        $index = array_search($keysSegments[0], $trimUrl, true);
-        if($index !== false){//segment exist 
-          $status = true;
-        }else{       
-          $status = false;
-        }
-      }
-      return $status;
-    }
-
-    private function includeFile($file, $obj){
-      if(file_exists($file)){
-        global $app;
-        extract(["app" => $app, "systemApp" => $obj]);
-        include($file); 
-        return true;
-      }else{
-        trigger_error(" The target file ".Style::color($file, "black")." not found for auto inclusion ");
-      }
-    }
-
-    public function plugToSocket($name, $application=null){      
-      $trimUrl   = array_map([$this, "socketSegment"], Route::segments($this->url));
-      $frontPage = $this->url == "/" || $trimUrl === [$this->socketSegment(basename($this->defaultBaseFile, ".php"))];
-
-      //Set socket file for either system route or application route
-
-      if($application != null){ //application socket files given
-        //Validate $appSocketFiles argument
-       
-        $appSocketFile = $application->routeFiles->socket;
-        $msg           = "The {$application->id} application socket file: ".Style::color($application->routeFiles->socket, "blue");// as argument 2 must be null or an array of socket files";
-
-        Validator::validateFile($appSocketFile, $msg. " passed into does not exist");
-       
-        //Loaded once per request, a block may have many sockets
-        if(!isset($this->appSocketFiles[$appSocketFile])) $this->appSocketFiles[$appSocketFile] = require($appSocketFile);
-        $this->socketFiles = $this->appSocketFiles[$appSocketFile];
-      }
-      
-      if(!isset($this->socketFiles[$name])){
-        if(count($this->socketFiles) > 0) trigger_error("The socket '{$name}' is not defined in the socket file, nothing was plugged", E_USER_WARNING);
-        return;
-      }
-
-      //Check for global file and plug
-      if(isset($this->socketFiles[$name]["*"])){
-        $this->includeFile($this->socketFiles[$name]["*"], $application);;
-      } 
-
-      if (count($this->socketFiles) > 0){
-        //Check and plug other file
-        foreach ($this->socketFiles[$name] as $key => $value) {
-          if($key === "*") continue; //plugged above
-          if($frontPage && ($key === "/" || $key === "/index".$this->maskExtension)){
-            if($this->includeFile($value, $application)) break;
-          }else{
-            if($this->fragmentCheck($trimUrl, $key)){
-              if($this->includeFile($value, $application)) break;
-            }
-          }
-        } 
-      }      
-    }
-
-    public function validateData($data){
-      $msg =  " Invalid argument value, ".Style::color(__CLASS__."->", "black").Style::color("validateData(x)", "black")." method argument must be an array";
-      Validator::validateArray($data,  $msg);
-      
-      if(count($this->data) > 0){
-        foreach ($this->data as $key => $value) {
-          if(!in_array($value, $data)){
-            $this->showError("404");
-          }
-        }
-      }
-
+  private function checkKeys($list, $allowed, $place){
+    foreach(array_keys($list) as $key){
+      if(!in_array($key, $allowed, true)) $this->fail("has an unknown key '{$key}' in {$place}. It can hold: ".implode(", ", $allowed));
     }
   }
+
+  public static function handler($name){
+    //"Member@only", or "Member" for its method handle()
+    return explode("@", $name) + [1 => "handle"];
+  }
+
+  private static function value($part){
+    //";id:[0-9]+" is the value id, with its expression
+    $value = explode(":", substr($part, 1), 2);
+    return [$value[0], $value[1] ?? null];
+  }
+
+  private function checkSections($sections, $place){
+    if(!is_array($sections)) $this->fail("needs a list for {$place}");
+    foreach($sections as $name => $files){
+      //A guard written among the sections would protect nothing
+      if(in_array($name, self::ROUTE_KEYS, true)) $this->fail("has '{$name}' in {$place}, where only sections go. To set it for every page, use the group '/'");
+      foreach(is_array($files) ? $files : [$files] as $file){
+        if(is_string($file) ? pathinfo($file, PATHINFO_EXTENSION) === "" : (is_array($files) || ($file !== false && $file !== null))) $this->fail("needs a file such as 'home/sections/header.php', a list of files or false for '{$name}' in {$place}");
+      }
+    }
+  }
+
+  private static function split($pattern){
+    $pattern = trim($pattern, "/");
+    return $pattern === "" ? [] : explode("/", $pattern);
+  }
+
+  private static function segments($path){
+    //Decoded once here, so that patterns and groups read the address the same way
+    $segments = array_map("rawurldecode", self::split($path));
+    foreach($segments as $segment){
+      if(!preg_match("//u", $segment) || strpos($segment, "\0") !== false) return null;
+    }
+    return $segments;
+  }
+}
 ?>

@@ -4,7 +4,7 @@ Show the form in a page, send it to an API route, and redirect back to a page. T
 
 ## 1. The form
 
-`display/home/contents/load/root/contact.php`:
+`display/home/pages/contact.php`:
 
 ```php
 <?php
@@ -23,6 +23,13 @@ Session::set("contact_form", null); //shown once
 
   <button>Send</button>
 </form>
+```
+
+Give it, and the page the visitor lands on afterwards, a route in `http/routes/pages.php`:
+
+```php
+"contact"  => ["pattern" => "/contact", "content" => "home/pages/contact.php", "title" => "Contact us"],
+"thankyou" => ["pattern" => "/thank-you", "content" => "home/pages/thankyou.php", "title" => "Thank you"],
 ```
 
 ## 2. The handler
@@ -77,7 +84,7 @@ public function send(){
 `CSRF::putNodeToken("contact_token")` prints a hidden field with a secret that is also in the session. `CSRF::validateToken()` compares the two, so that another site cannot send the form in a visitor's name.
 
 - Give each form its own token name.
-- A wrong or missing token redirects to `/error/419`, whose page is `display/error/contents/load/root/419.php`, and ends the request.
+- A wrong or missing token redirects to `/error/419`, whose page is `display/error/419.php`, and ends the request.
 - A token works once. A second tab that still shows the old form has to be reloaded.
 
 ## Forms sent by a script

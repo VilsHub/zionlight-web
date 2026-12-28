@@ -35,115 +35,21 @@ class Route{
       return explode("/",trim($path, "/"));
     }
     private static function dynamicRouteQuery($route, $uri){
-      $data=[];$matched=null;
-      $routeSegments      = self::segments($route);
-      $uriSegments        = self::segments(self::path($uri));
-      $totalURISegment    = count($uriSegments);
-      $totalRouteSegment  = count($routeSegments);
-      $segmentDifference  = $totalURISegment - $totalRouteSegment;
-      $displayFile        = null;
-      $lastTrail          = null;
+      $data           = [];
+      $routeSegments  = self::segments($route);
+      $uriSegments    = self::segments($uri);
+      if(count($routeSegments) != count($uriSegments)) return ["matched" => false, "data" => []];
 
-      if(PHP_SAPI != "cli"){//web
-        $validRange = $segmentDifference == 0 || $segmentDifference == 1; //url segments may be more than the route definition segments with only 1
-      }else{
-        $validRange = $totalURISegment == $totalRouteSegment;//url segments must be equal to the route definition segments
-      }
-
-      if($segmentDifference == 1){// has last trail
-        $lastTrail = $uriSegments[$totalURISegment-1];
-        $trailType = (strpos($lastTrail, "{") !== FALSE)?"dynamic":"static";
-      }
-
-      $n=0;
-
-      if($validRange){
-
-        //loop through the routes, to test for each segment on the url
-        foreach ($routeSegments as $key => $value) {  
-          $n++;
-          $matched = 0;
-
-          //get set display file
-          if (strpos($value, ":") !== false) $displayFile = ltrim($value, ":");
-          
-
-          if(strpos($value, "{") !== FALSE){ //dynamic type (it could be data or regEx)
-            $parsedData = self::parsedData($value);
-            if(self::dynamicRouteType($parsedData) == "regex"){
-              //regex type, check for match
-              $parsedPattern = "/".$parsedData."/";
-              // echo $uriSegments[$key]."</br></br> ". $parsedData;
-              if(isset($uriSegments[$key])){
-                if(preg_match($parsedPattern, $uriSegments[$key])){
-                  $data[] = DataParser::inText($uriSegments[$key]);
-                  $matched=true;
-                }else{
-                  $matched=false;
-                  break;
-                };
-              }else{
-                $matched=true;// for web route validation
-              }
-            }else{
-              if(isset($uriSegments[$key])){
-                $matched=true;
-                $data[] = DataParser::inText($uriSegments[$key]);
-              }else{
-                $matched=true;// for web route validation
-              }
-            }
-          }else{
-
-            if(isset($uriSegments[$key])){
-              if(ltrim($value, ":") != $uriSegments[$key]){
-                $matched=false;
-                break;
-              }else{
-                $matched=true;
-                continue;
-              }
-            }
-
-          }
-
-          //check if last trail
-          if ($segmentDifference == 0 && $n == $totalRouteSegment){
-              if ($displayFile == null){ //no display file specified, use default trail as file
-                $displayFile = "default";
-              }
-          }
-
-          if ($segmentDifference == 1 && $n == $totalRouteSegment){
-            if($trailType == "static"){
-              if ($displayFile == null){ //no display file specified, use last trail as file
-                $displayFile = $lastTrail;
-              }else{
-                $data[] = DataParser::inText($lastTrail);
-              }
-            }
-          }
-
-          if($totalURISegment == 2 && $n == $totalRouteSegment){
-            if ($displayFile == null){
-              if ((strpos($uriSegments[0], "{") === FALSE)){
-                $displayFile = $uriSegments[0];
-              }
-            }
-          }
-
-
+      foreach ($routeSegments as $key => $value) {
+        if(strpos($value, "{") !== FALSE){ //dynamic segment, data or regEx
+          $pattern = self::parsedData($value);
+          if(self::dynamicRouteType($pattern) == "regex" && !preg_match("/".$pattern."/", $uriSegments[$key])) return ["matched" => false, "data" => []];
+          $data[] = DataParser::inText($uriSegments[$key]);
+        }else if($value !== $uriSegments[$key]){
+          return ["matched" => false, "data" => []];
         }
       }
-
-      return [
-        "data"              => $data,
-        "matched"           => (bool) $matched,
-        "urlSegments"       => $uriSegments,
-        "routeSegments"     => $routeSegments,
-        "displayFile"       => $displayFile,
-        "segmentDifference" => $segmentDifference
-      ];
+      return ["matched" => true, "data" => $data];
     }
     private static function executeCallBack($callBack, $data){
       self::$matched = true;
@@ -167,7 +73,7 @@ class Route{
       $url        = self::path($_SERVER["REQUEST_URI"]);
       if($routeType == "dynamic"){ 
         $dynamicRouteInfo = self::dynamicRouteQuery($route, $url);
-        if($dynamicRouteInfo["matched"] === true && $dynamicRouteInfo["segmentDifference"] == 0){
+        if($dynamicRouteInfo["matched"]){
           self::executeCallBack($handlerOrCm, $dynamicRouteInfo["data"]);
         }
       }else{
@@ -175,54 +81,6 @@ class Route{
           self::executeCallBack($handlerOrCm, []);
         }
       }
-    }
-
-    public static function type($route){
-      return self::checkRouteType($route);
-    }
-
-    public static function block($route, $uri){
-      $routeBlock         = self::segments($route);
-      $uriBlock           = self::segments(self::path($uri));
-      $totalURISegments   = count($uriBlock);
-
-      if($totalURISegments > 0 ){
-        $status = true;
-        foreach ($routeBlock as $key => $value) {
-          $blockType  = self::checkRouteType($value);
-          if($blockType == "dynamic"){//dynamic block
-              //check if data or regex
-              $type = self::dynamicRouteType($value);
-              if($type == "regex"){
-                $pattern  = self::parsedData(self::parseRegex($value));
-                $parsedPattern = "/".$pattern."/";
-                if(!preg_match($parsedPattern, $uriBlock[$key])){
-                  $status = false;
-                  break;
-                }else{
-                  $status = true;
-                }
-              }
-          }else{
-            if(isset($uriBlock[$key])){
-              if($uriBlock[$key] != trim($value, ":")){
-                $status = false;
-                break;
-              }
-            }
-          }
-          if($key == 1) break;
-        }
-        return $status;
-      }
-    }
-
-    public static function dynamicInfo($route, $uri){
-      return self::dynamicRouteQuery($route, $uri);
-    }
-
-    public static function parseRegex($route){
-      return str_replace(["{/", "/}"], ["{", "}"], $route);
     }
 }
 ?>

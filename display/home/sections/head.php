@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, maximum-scale=1.0, minimum-scale=1.0, initial-scale=1.0">
-<title>Zion Light</title>
+<title><?= htmlspecialchars($page->title) ?></title>
 <link rel="stylesheet" href="/assets/css/blocks/home/layout.css">
 <link rel="stylesheet" href="/assets/css/blocks/home/content.css">
 

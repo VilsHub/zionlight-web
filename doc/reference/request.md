@@ -24,14 +24,6 @@ The route's parameters are passed to the handler in order, as strings.
 
 `Route::$matched` is `true` once a route has run. Code after your last route can use it.
 
-## Route::block
-
-```php
-Route::block($pattern, Request::$path);
-```
-
-`true` when the first two segments of the address fit the pattern. `http/handlers/web.php` uses it to choose a [display block](../guides/page-routing.md).
-
 ## Request data
 
 `Request::data()` returns a reader. `Request::data("clean")` returns one that escapes HTML characters in text.

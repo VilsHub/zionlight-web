@@ -305,6 +305,49 @@ trait Commands {
             break;
         }
     }
+    public function check($object){
+        //pages: reads http/routes/pages.php as the site does, and lists every page with what guards it.
+        //Then the same for each system application
+        $total = 0; $problems = 0;
+        $files = [["", $this->configs->pagesFile, $this->configs->displayDir]];
+        try {
+            $applications = require($this->configs->appRootDir."/config/applications.php");
+            foreach ($applications->ids as $id) {
+                $application = $applications->{$id};
+                if (isset($application->routeFiles->pages)) $files[] = [$id, $application->routeFiles->pages, $application->displayDir];
+            }
+        } catch (\Throwable $problem) {
+            $this->error([$problem->getMessage(), "", ""], false);
+            exit(1);
+        }
+
+        foreach ($files as [$id, $file, $displayDir]) {
+            echo "\n".($id == "" ? "" : "  System application {$id}\n");
+            try {
+                $router = new \vilshub\router\Router($this->configs);
+                $router->load($file, $displayDir);
+                $pages  = $router->check();
+            } catch (\Throwable $problem) {
+                $problems++;
+                echo "      ".$this->color($problem->getMessage(), "light_red", "black")."\n";
+                continue;
+            }
+            $total += count($pages);
+            foreach ($pages as $page) {
+                $guards = $page["guards"] ? "guarded by ".implode(", ", $page["guards"]) : "open to everyone";
+                echo "  ".$this->color(str_pad($page["pattern"], 36), "yellow", "black")." ".str_pad($page["name"], 18)." ".($page["problems"] ? "" : $guards)."\n";
+                foreach ($page["problems"] as $problem) {
+                    $problems++;
+                    echo "      ".$this->color($problem, "light_red", "black")."\n";
+                }
+            }
+        }
+        if ($problems > 0){
+            $this->error(["", (string) $problems, " ".pluralizer("problem", "s:-1", $problems)." found"], false);
+            exit(1);
+        }
+        $this->success(["", (string) $total, " ".pluralizer("page", "s:-1", $total).", no problems found"]);
+    }
     public function create($object){
 
         global $argv;

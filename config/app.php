@@ -18,11 +18,7 @@ $appMainDir         = $mainDir;
 
 //Display Directories
 $displayDir         = $root."/display";
-$contentsDir        = "contents";
-$loadDirName        = $contentsDir."/load";
-$xhrDirName         = $contentsDir."/xhr";
-$plugsDir           = "plugs";
-$fragmentsDir       = "fragments";
+$pagesFile          = $root."/http/routes/pages.php";
 
 //Other Libraries Directories
 $traitsDir          = $libDir ."/traits/application";
@@ -84,9 +80,7 @@ return (object) [
     "appRootDir"        => $root,
     "appMainDir"        => $mainDir,
     "displayDir"        => $displayDir , 
-    "contentsFolder"    => (object) ["load"=>$loadDirName, "xhr"=>$xhrDirName],
-    "plugsDir"          => $plugsDir,
-    "fragmentsDir"      => $fragmentsDir,
+    "pagesFile"         => $pagesFile, //the list of pages
     "modelsDir"         => $modelsDir,
     "controllersDir"    => $controllersDir,
     "queriesBankDir"    => $queriesDir,

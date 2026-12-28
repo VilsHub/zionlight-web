@@ -4,7 +4,7 @@ use vilshub\helpers\Style;
 class SystemApplications
 {
     private $applications   = [];
-    private $appProperties  = ["apiId", "nameSpace", "configInUse", "routeFiles", "displayMaps"];
+    private $appProperties  = ["apiId", "nameSpace", "configInUse", "routeFiles", "displayDir"];
     private $appsInstances  = [];
     private $appConfig      = null;
 
@@ -34,9 +34,8 @@ class SystemApplications
                 public $nameSpace       = null;
                 public $configInUse     = null;
                 public $routeFiles      = null;
-                public $displaySettings = null;
                 public $id              = null;
-                public $displayMaps     = null;
+                public $displayDir      = null;
             };
             $obj->id                    = $id;
             $this->appsInstances[$id]   = $obj;
@@ -49,7 +48,7 @@ class SystemApplications
         if (!in_array($id, $this->applications)) trigger_error("The application, ".style::color($id, "black")." is not registered");
         if (!in_array($property, $this->appProperties)) trigger_error("The application settings key, ".style::color($property, "black")." is not valid");
    
-        if ($property != "displaySettings" && $property != "routeFiles" ){
+        if ($property != "routeFiles" && $property != "displayDir"){
             if ($property == "configInUse"){
                 if ($value != "system" && $value != "vendor") trigger_error("The application settings '".style::color("configInUse", "black")."' has receieved invalid value. , value must either be '".style::color("vendor", "black")."' or '".style::color("system", "black")."'");
             }
@@ -68,34 +67,15 @@ class SystemApplications
             },array_keys($value), array_values($value));
             
             $this->appsInstances[$id]->{$property} = (object) $tempArray;
-        }if($property == "displayMaps"){
-            if (!isset($this->appsInstances[$id]->nameSpace)) trigger_error("The application settings '".style::color("nameSpace", "black")."' has not been specified, specify using the method'".style::color(" SystemApplicationsObj->config() ", "black")."' before attempting to set route files");
-            if (!isset($this->appsInstances[$id]->configInUse)) trigger_error("The application settings '".style::color("configInUse", "black")."' has not been specified, specify using the method'".style::color(" SystemApplicationsObj->config() ", "black")."' before attempting to set route files");
+        }if($property == "displayDir"){
+            if (!isset($this->appsInstances[$id]->nameSpace)) trigger_error("The application settings '".style::color("nameSpace", "black")."' has not been specified, specify using the method'".style::color(" SystemApplicationsObj->config() ", "black")."' before attempting to set the display directory");
+            if (!isset($this->appsInstances[$id]->configInUse)) trigger_error("The application settings '".style::color("configInUse", "black")."' has not been specified, specify using the method'".style::color(" SystemApplicationsObj->config() ", "black")."' before attempting to set the display directory");
 
             $nameSpace  = "/".$this->appsInstances[$id]->nameSpace;
             $space      = $this->appsInstances[$id]->configInUse == "vendor"? $this->appConfig->vendorDir.$nameSpace:$this->appConfig->appsDataDir.$nameSpace;
-            $tempArray  = [];
 
-            $tempArray["displayDir"]    = $space."/".trim($value["displayDir"], "/");
-            $tempArray["loadDirName"]   = trim($value["loadDirName"], "/");
-            $tempArray["xhrDirName"]    = trim($value["xhrDirName"], "/");
-            $tempArray["plugsDir"]      = trim($value["plugsDir"], "/");
-            $tempArray["fragmentsDir"]  = trim($value["fragmentsDir"], "/");
-            
-            $this->appsInstances[$id]->{$property} = (object) $tempArray;
+            $this->appsInstances[$id]->{$property} = $space."/".trim($value, "/");
         }
-    }
-
-    public function getLoadBase($appId, $displayBlockName){
-        return $this->appsInstances[$appId]->displayMaps->displayDir."/".$displayBlockName."/".$this->appsInstances[$appId]->displayMaps->loadDirName;
-    }
-
-    public function getDisplayBlock($appId, $block, $displayBlockFile){
-        return $this->appsInstances[$appId]->displayMaps->displayDir."/".$block."/".$displayBlockFile;
-    }
-
-    public function getFragment($appId, $block, $fragmentFile){
-        require_once($this->appsInstances[$appId]->displayMaps->displayDir."/".$block."/".$this->appsInstances[$appId]->displayMaps->fragmentsDir."/".$fragmentFile);
     }
 }
 ?>

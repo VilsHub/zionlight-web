@@ -1,6 +1,6 @@
 # Build a notes site
 
-Build a small site that lists notes from MySQL, shows each one at its own address and adds new ones with a form. It uses every part once: a display block, page routes, plugs and sockets, a model and a controller.
+Build a small site that lists notes from MySQL, shows each one at its own address and adds new ones with a form. It uses every part once: a layout, page routes, a data function, a model and a controller.
 
 ## What you will build
 
@@ -13,71 +13,76 @@ Build a small site that lists notes from MySQL, shows each one at its own addres
 
 Start from a [new project](../get-started/installation.md) with its database connected: `php zlight current:db` should name your database.
 
-## 1. The block
+## 1. The layout
 
 The notes get their own layout:
 
 ```bash
-php zlight create:display Notes --title=Notes --own-template
+php zlight create:display Notes --own-template
 ```
 
-Replace the contents of the block, `display/notes/notes.php`:
+Replace the contents of `display/notes/layout.php`:
 
 ```php
-<?php $app->router->plugToSocket("noteData"); ?>
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <?php $app->getFragment("notes", "head.php"); ?>
-    <?php $app->router->plugToSocket("noteTitle"); ?>
+    <?php $page->section("head"); ?>
   </head>
   <body>
-    <?php $app->getFragment("notes", "header.php"); ?>
-    <main><?php $app->router->showContent; ?></main>
+    <?php $page->section("header"); ?>
+    <main><?php $page->content(); ?></main>
   </body>
 </html>
 ```
 
-It has two sockets. `noteData` comes before any HTML, for work that must happen first. `noteTitle` lets each page bring its own title, so the shared head has none. Replace `display/notes/fragments/head.php`:
-
-```php
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="/assets/css/blocks/notes/sample.css">
-```
-
-And `display/notes/fragments/header.php`:
+`display/notes/sections/head.php` already prints the title and links the stylesheet. Replace `display/notes/sections/header.php`:
 
 ```php
 <header>
-  <a href="/notes">Notes</a>
-  <a href="/notes/new">New note</a>
+  <a href="<?= $page->url("notes") ?>">Notes</a>
+  <a href="<?= $page->url("newNote") ?>">New note</a>
 </header>
 ```
 
+`url()` makes the address from a route's name, so the links follow when you change an address.
+
 ## 2. The routes
 
-Add two entries to the array in `http/routes/content.php`:
+In `http/routes/pages.php`, add a group to `groups`. It gives the layout to every page under `/notes`:
 
 ```php
-"/notes"                  => "/root",
-"/notes/:view/{^[0-9]+$}" => "/root",
+"/notes" => [
+  "layout"   => "notes/layout.php",
+  "sections" => [
+    "head"   => "notes/sections/head.php",
+    "header" => "notes/sections/header.php"
+  ]
+],
 ```
 
-The first covers `/notes` and `/notes/new`. The second takes a number, and `:view` names the file it opens.
-
-Then send these addresses to the new block. In `http/handlers/web.php`, add a condition above the last `else`:
+And three pages to `routes`:
 
 ```php
-}else if(Route::block("/notes", Request::$path)){
-
-    $block      = $app->getDisplayBlock("notes", "notes.php");
-    $baseDir    = $app->getLoadBase("notes");
-    $app->router->listen($block, $baseDir);
-
+"notes" => [
+  "pattern" => "/notes",
+  "content" => "notes/pages/index.php",
+  "title"   => "All notes",
+  "data"    => "Notes@all"
+],
+"newNote" => [
+  "pattern" => "/notes/new",
+  "content" => "notes/pages/new.php",
+  "title"   => "New note"
+],
+"note" => [
+  "pattern" => "/notes/view/;id:[0-9]+",
+  "content" => "notes/pages/view.php",
+  "data"    => "Notes@show"
+],
 ```
 
-Open `/notes`: the sample page of the block shows, with your header above it. PHP warns that the two sockets are not defined yet. That comes in step 5.
+`;id:[0-9]+` takes a number and calls it `id`. The `data` lines name methods of a controller, which load what the page shows. You write them in step 5.
 
 ## 3. The table
 
@@ -153,80 +158,99 @@ class NotesModel extends Model
 }
 ```
 
-## 5. The plugs
+## 5. The controller
 
-The single note is needed twice: its title in the head, its text in the page. Load it once, in `display/notes/plugs/loadNote.php`:
+```bash
+php zlight create:controller Notes
+```
+
+Replace the contents of `app/lib/classes/application/controllers/Notes.php`:
 
 ```php
 <?php
-global $note;
-$note = $app->loader->loadModel("notes")->find($app->router->data[0] ?? 0);
-if($note === null) $app->router->showError("404");
+use vilshub\http\Request;
+
+class Notes extends Controller
+{
+    //pages
+    public function all($page){
+        return ["notes" => $this->loader->loadModel("notes")->all()];
+    }
+
+    public function show($page){
+        $note = $this->loader->loadModel("notes")->find($page->params["id"]);
+        if($note === null) $page->showError(404);
+
+        $page->title = $note["title"];
+        return ["note" => $note];
+    }
+
+    //the form
+    public function create(){
+        global $app;
+        CSRF::validateToken($this->appConfig->CSRFName, "note_token");
+
+        $title = $this->text("title");
+        $body  = $this->text("body");
+        $this->validator->validateInput("title", [
+            "required"      => "Enter a title",
+            "maxLength:120" => "Use 120 characters or fewer"
+        ], $title);
+        $this->validator->validateInput("body", ["required" => "Write something"], $body);
+
+        if(!$this->validator->status){
+            $errors = array_column(json_decode($this->validator->errors, true)["log"], "message", "name");
+            Session::set("note_form", ["values" => ["title" => $title, "body" => $body], "errors" => $errors]);
+            redirect($app->router->url("newNote"));
+            return;
+        }
+
+        $id = $this->loader->loadModel("notes")->add($title, $body);
+        redirect($app->router->url("note", ["id" => $id]));
+    }
+
+    private function text($field){
+        $value = Request::data()->fromPost($field);
+        return is_string($value) ? trim($value) : ""; //a field can be sent as a list
+    }
+}
 ```
 
-`showError()` ends the request, so an unknown number never reaches the page.
+`show()` runs before the layout, so it can still set the title. `showError()` ends the request, so an unknown number never reaches the page.
 
-Now the titles. `display/notes/plugs/viewTitle.php` uses the loaded note:
+The form is sent to an API route. Add it to `http/handlers/api.php`:
 
 ```php
-<?php global $note; ?>
-<title><?= htmlspecialchars($note["title"]) ?></title>
+Request::post("/api/notes", "Notes@create");
 ```
-
-`display/notes/plugs/newTitle.php`:
-
-```php
-<title>New note</title>
-```
-
-`display/notes/plugs/listTitle.php`:
-
-```php
-<title>All notes</title>
-```
-
-Connect them in `http/routes/socket.php`, by adding to its array:
-
-```php
-"noteData" => [
-    "view"  => $config->displayDir."/notes/plugs/loadNote.php"
-],
-"noteTitle" => [
-    "view"  => $config->displayDir."/notes/plugs/viewTitle.php",
-    "new"   => $config->displayDir."/notes/plugs/newTitle.php",
-    "notes" => $config->displayDir."/notes/plugs/listTitle.php"
-],
-```
-
-The order matters. Every address here contains `notes`, and only the first key that fits is used, so `notes` comes last.
 
 ## 6. The pages
 
-The list, in `display/notes/contents/load/root/index.php`:
+The list, in `display/notes/pages/index.php`:
 
 ```php
-<?php $notes = $app->loader->loadModel("notes")->all(); ?>
+<?php $notes = $page->data["notes"]; ?>
 <h1>Notes</h1>
 <?php if(!$notes): ?>
   <p>Nothing here yet.</p>
 <?php endif; ?>
 <ul>
   <?php foreach($notes as $item): ?>
-    <li><a href="/notes/view/<?= $item["id"] ?>"><?= htmlspecialchars($item["title"]) ?></a></li>
+    <li><a href="<?= $page->url("note", ["id" => $item["id"]]) ?>"><?= htmlspecialchars($item["title"]) ?></a></li>
   <?php endforeach; ?>
 </ul>
 ```
 
-One note, in `display/notes/contents/load/root/view.php`:
+One note, in `display/notes/pages/view.php`:
 
 ```php
-<?php global $note; ?>
+<?php $note = $page->data["note"]; ?>
 <h1><?= htmlspecialchars($note["title"]) ?></h1>
 <p><?= nl2br(htmlspecialchars($note["body"])) ?></p>
 <small><?= $note["created_at"] ?></small>
 ```
 
-The form, in `display/notes/contents/load/root/new.php`:
+The form, in `display/notes/pages/new.php`:
 
 ```php
 <?php
@@ -250,63 +274,14 @@ Session::set("note_form", null); //shown once
 
 Titles and texts come from visitors, so every one is printed through `htmlspecialchars()`.
 
-## 7. Saving
-
-```bash
-php zlight create:controller Notes
-```
-
-Replace the contents of `app/lib/classes/application/controllers/Notes.php`:
-
-```php
-<?php
-use vilshub\http\Request;
-
-class Notes extends Controller
-{
-    public function create(){
-        CSRF::validateToken($this->appConfig->CSRFName, "note_token");
-
-        $title = $this->text("title");
-        $body  = $this->text("body");
-        $this->validator->validateInput("title", [
-            "required"      => "Enter a title",
-            "maxLength:120" => "Use 120 characters or fewer"
-        ], $title);
-        $this->validator->validateInput("body", ["required" => "Write something"], $body);
-
-        if(!$this->validator->status){
-            $errors = array_column(json_decode($this->validator->errors, true)["log"], "message", "name");
-            Session::set("note_form", ["values" => ["title" => $title, "body" => $body], "errors" => $errors]);
-            redirect("/notes/new");
-            return;
-        }
-
-        $id = $this->loader->loadModel("notes")->add($title, $body);
-        redirect("/notes/view/".$id);
-    }
-
-    private function text($field){
-        $value = Request::data()->fromPost($field);
-        return is_string($value) ? trim($value) : ""; //a field can be sent as a list
-    }
-}
-```
-
-Add its route to `http/handlers/api.php`:
-
-```php
-Request::post("/api/notes", "Notes@create");
-```
-
 ## Try it
 
-Start the server with `php zlight shine:@3000` and open `http://localhost:3000/notes`.
+Run `php zlight check:pages`: it should list the three pages and find no problem. Then start the server with `php zlight shine:@3000` and open `http://localhost:3000/notes`.
 
 1. Choose **New note** and save the empty form. It comes back with a message beside each field.
 2. Fill it in and save. You land on the note, and its title is in the browser's tab.
 3. Open `/notes/view/999`. The 404 page answers.
-4. View the source of two pages: the layout is the same, and only the title plug differs.
+4. View the source of two pages: the layout is the same, and only the title and the contents differ.
 
 ## Fill it with sample data
 
@@ -329,6 +304,6 @@ php zlight seed:db notes
 
 ## Where to go next
 
-- Let only members add notes with a [guard plug](../guides/sessions-and-access.md).
-- Give one page its own stylesheet with a [socket](../guides/plug-and-socket.md) in the head.
+- Let only members add notes with a [guard](../guides/sessions-and-access.md).
+- Give one page its own stylesheet with a [section](../guides/layouts-and-sections.md) in the head.
 - [Deploy it](../guides/deployment.md).

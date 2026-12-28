@@ -1,34 +1,44 @@
 # Your first page
 
-Add a page, give it its own stylesheet through a socket, then make a page that takes a value from the address.
+Add a page, give it its own stylesheet, then make a page that takes a value from the address.
 
 ## 1. A page
 
-Create `display/home/contents/load/root/about.php`:
+Create `display/home/pages/about.php`:
 
 ```php
 <h1>About us</h1>
 <p>We have been open since <?= date("Y") - 5 ?>.</p>
 ```
 
-Open `http://localhost:3000/about`. The page is there, with the site's header and footer around it. You added no route: an address of one segment opens the file of that name.
+Then list it in `http/routes/pages.php`, inside `routes`:
 
-A file like this is a page's **contents**. The layout around it is a **display block**, here `display/home/mainPublic.php`.
+```php
+"about" => [
+    "pattern" => "/about",
+    "content" => "home/pages/about.php",
+    "title"   => "About us"
+],
+```
+
+Open `http://localhost:3000/about`. The page is there, with its title in the browser's tab and the site's header and footer around it. Those come from the layout, `display/home/layout.php`, which the group `"/"` in the same file gives to every page.
 
 ## 2. Its own stylesheet
 
-The layout already has a socket named `publicLinks` in its `<head>`. Create the plug, `display/home/plugs/aboutLinks.php`:
+The layout has a section named `links` in its `<head>`. Create a file for it, `display/home/sections/about-links.php`:
 
 ```php
 <link rel="stylesheet" href="/assets/css/pages/about.css">
 ```
 
-Then connect it in `http/routes/socket.php`, inside `publicLinks`:
+And name it in the page's entry:
 
 ```php
-"publicLinks" => [
-    "/"     => $config->displayDir."/home/".$config->plugsDir."/indexLinks.php",
-    "about" => $config->displayDir."/home/".$config->plugsDir."/aboutLinks.php",
+"about" => [
+    "pattern"  => "/about",
+    "content"  => "home/pages/about.php",
+    "title"    => "About us",
+    "sections" => ["links" => "home/sections/about-links.php"]
 ],
 ```
 
@@ -38,31 +48,34 @@ Put the styles themselves in `public/assets/css/pages/about.css`. Everything in 
 
 ## 3. A page with a value
 
-A page with more than one segment needs a route. Add one to the array in `http/routes/content.php`:
+A segment that starts with `;` takes a value. Add a route:
 
 ```php
-"/:city/{^[a-z]+$}" => "/root",
+"city" => [
+    "pattern" => "/city/;name:[a-z]+",
+    "content" => "home/pages/city.php",
+    "title"   => "Welcome"
+],
 ```
 
-Two marks matter here:
-
-- `{^[a-z]+$}` is a value, checked by a regular expression.
-- `:` marks the segment that names the content file, so this route opens `city.php`.
-
-Create `display/home/contents/load/root/city.php`:
+`name` is what the value is called, and `[a-z]+` is what it may look like. Create `display/home/pages/city.php`:
 
 ```php
-<?php $city = $app->router->data[0] ?? "nowhere"; ?>
-<h1>Welcome to <?= ucfirst($city) ?></h1>
+<h1>Welcome to <?= htmlspecialchars(ucfirst($page->params["name"])) ?></h1>
 ```
 
-`/city/lagos` greets Lagos. `/city/123` does not match, so it is a 404.
+`/city/lagos` greets Lagos. `/city/123` does not fit, so it is a 404.
 
-> [!IMPORTANT]
-> Without the `:` the route opens `index.php` instead, and no error tells you why.
+## 4. Check your work
+
+```bash
+php zlight check:pages
+```
+
+It lists every page and points out a file name that is wrong.
 
 ## Next
 
-- [Page routing](../guides/page-routing.md) covers how an address finds its page.
-- [Plug and socket](../guides/plug-and-socket.md) covers what you did in step 2.
+- [Page routing](../guides/page-routing.md) covers everything a route can say.
+- [Layouts and sections](../guides/layouts-and-sections.md) covers what you did in step 2.
 - The [notes site](../tutorials/notes-site.md) builds a complete site with a database and a form.

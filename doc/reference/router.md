@@ -1,54 +1,70 @@
-# Router and app
+# Page and router
 
-What `$app->router` and `$app` offer to a page. The guides on [page routing](../guides/page-routing.md), [blocks](../guides/blocks-and-contents.md) and [plug and socket](../guides/plug-and-socket.md) show it in use.
+What `$page` and `$app->router` offer. The guides on [page routing](../guides/page-routing.md) and [layouts](../guides/layouts-and-sections.md) show them in use.
 
-## In a block, page or plug
+## The page
+
+`$page` is ready in every layout, section and content file, and is passed to guards and data functions.
+
+| Member | What it is |
+|---|---|
+| `$page->title` | The title. Change it in a data function. Escape it when you print it |
+| `$page->name` | The route's name in `pages.php` |
+| `$page->params` | The values in the address, by name |
+| `$page->query` | The query string, an array |
+| `$page->data` | What the route's data function returned, or an empty list |
+| `$page->content()` | Prints the page's contents |
+| `$page->section($name)` | Prints the files of a section |
+| `$page->url($route, $values, $query)` | The address of a route, encoded |
+| `$page->showError(404)` | Drops what was printed, shows the error page of that status and ends the request |
+
+## The pages file
+
+`http/routes/pages.php` returns a list with these keys. All of them are optional.
+
+| Key | Holds |
+|---|---|
+| `routes` | Name => `pattern`, `content`, `layout`, `title`, `guard`, `data`, `sections` |
+| `groups` | Start of an address => `layout`, `title`, `guard`, `sections` |
+| `everyPage` | Section => file, for every page |
+| `errors` | Status => file |
+
+Any other key is an error.
+
+### Guards
+
+| Value | Runs |
+|---|---|
+| `"Member"` | The method `handle($page)` of the [middleware](../guides/sessions-and-access.md) `Member` |
+| `"Member@admin"` | Its method `admin($page)` |
+| `fn($page, $app) => ...` | The function |
+| A list of these | Each one, in order |
+| `false` | None. Also drops the guards of the groups before it |
+
+Only `true` opens the page. Anything else, no answer included, shows the 403 page.
+
+### Data
+
+| Value | Runs |
+|---|---|
+| `"Books@show"` | The method `show($page)` of the [controller](../guides/controllers-and-services.md) `Books` |
+| `fn($page, $app) => ...` | The function |
+
+It returns a list, or nothing.
+
+## The router
 
 | Member | What it does |
 |---|---|
-| `$app->router->showContent` | Prints the page's contents. A property, without brackets |
-| `$app->router->plugToSocket($name)` | Prints the page's plugs for that socket |
-| `$app->router->plugToSocket($name, $application)` | The same for a [system application](../guides/system-applications.md) |
-| `$app->router->data` | The values from the address, a list |
-| `$app->router->params` | The query string, an array |
-| `$app->router->validateData($allowed)` | Shows the 404 page unless every value is in the list |
-| `$app->router->showError("404")` | Drops what was printed, shows the 404 page and ends the request |
-| `$app->getFragment($block, $file)` | Prints a fragment, once per page |
-| `$app->setPageTitle($text)` | Changes the title with a script. Not escaped |
+| `$app->router->url($route, $values, $query)` | The same as `$page->url()`, for a controller |
+| `$app->router->showError(404)` | The same as `$page->showError()`. An API request gets JSON |
+| `$app->router->page` | The page being shown, or `null` in an API request |
+| `$app->router->maintenanceMode` | Set in `app/init.php`: `true` closes every page |
+| `$app->router->maintenanceURL` | Set there too: the address visitors are sent to |
 
-> [!NOTE]
-> Inside a content file there is also a variable `$router`. It holds `$app`, not the router, so write `$app->router` everywhere.
+## The order of a request
 
-## In http/handlers/web.php
-
-| Call | What it does |
-|---|---|
-| `Route::block($pattern, Request::$path)` | `true` when the first two segments fit |
-| `$app->getDisplayBlock($block, $file)` | The path of a block file |
-| `$app->getLoadBase($block)` | The path of its contents |
-| `$app->router->listen($block, $base)` | Finds the contents, and runs the block when there are any |
-| `$app->router->listen($block, $base, $routes)` | The same with other routes than `http/routes/content.php` |
-| `$app->router->error()` | Shows the 404 page when nothing was found. Keep it as the last line |
-
-## Settings
-
-Set in `app/init.php`. [Configuration](../guides/configuration.md#page-settings) lists the defaults.
-
-| Property | Type |
-|---|---|
-| `defaultBaseFile` | A file name, such as `index.php` |
-| `error404File` | A path |
-| `maintenanceMode` | `true` or `false` |
-| `maintenanceURL` | An address, such as `/maintenance` |
-| `maskExtension` | An ending, such as `.java` |
-| `useWordSeperator` | `true` or `false` |
-| `wordSeperator` | One character |
-| `dynamicRoute` | `true` to use routes with values |
-
-## How an address is matched
-
-1. `/` opens the default file of the `/` route.
-2. An address that is a route itself opens the file named after it, or the default file.
-3. An address of one segment opens the file of that name in the folder of the `/` route.
-4. A longer address is tried against the routes from top to bottom: one with values by its pattern, one without by taking the last segment as the file name.
-5. When no file was found, the 404 page is shown.
+1. The route is found. Without one, the 404 page is shown.
+2. The guards run, those of the groups first.
+3. The data function runs.
+4. The layout runs, and prints the sections and the contents.

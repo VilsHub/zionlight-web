@@ -38,7 +38,7 @@ Small classes and functions available everywhere, with no `use` line.
 
 ## The app object
 
-`$app` is ready in every block file, fragment, content file and plug. Inside a closure or function, write `global $app;` first.
+`$app` is ready in every layout, section and content file. Inside a closure or function, write `global $app;` first.
 
 | Member | What it is |
 |---|---|

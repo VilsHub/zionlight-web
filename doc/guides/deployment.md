@@ -48,8 +48,6 @@ Give the app its own database account, with rights on its own database only. The
 </VirtualHost>
 ```
 
-Remove the three `ErrorDocument` lines from that `.htaccess`. They point at a placeholder domain, and the framework answers unknown addresses itself.
-
 ### nginx
 
 ```nginx
@@ -83,15 +81,16 @@ A new database knows no schemas, so build each one by name.
 ## 5. Check it
 
 ```bash
+php zlight check:pages
 curl -i https://www.example.com/nope
 curl -i https://www.example.com/.env
 ```
 
-Both must answer 404 with your own error page. If the first shows the web server's page, the rewrite is not working. If the second shows your settings, stop the server and fix the document root.
+The first command must find no problem, and show a guard beside every private page. The two addresses must answer 404 with your own error page. If `/nope` shows the web server's page, the rewrite is not working. If `/.env` shows your settings, stop the server and fix the document root.
 
 ## Take the site down for a while
 
-Set `maintenanceMode` to `true` in `app/init.php`. Every page then redirects to `/maintenance`, whose content is `display/maintenance/contents/load/root/maintenance.php`. API routes keep answering.
+Set `maintenanceMode` to `true` in `app/init.php`. Every page then redirects to `/maintenance`, whose content is `display/maintenance/page.php`. API routes keep answering.
 
 ## Updating the framework
 

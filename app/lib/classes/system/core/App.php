@@ -35,12 +35,6 @@ class App extends CLIColors{
         setupDBConnection($this, $target);
     }
 
-    public function setPageTitle($value){
-        $msg =  " Invalid argument value, ".Style::color(__CLASS__."->", "black").Style::color("setPageTitle(x)", "black")." method argument must be a string";
-        Validator::validateString($value, Message::write("error", $msg));
-        echo "<script type = 'text/javascript'>document.querySelector('title').innerText = '{$value}' </script>";
-    }
-
     public function databaseInitCheck(){
         $db_host	    = getAppEnv("DB_HOST");
         $db_user	    = getAppEnv("DB_USER");
@@ -277,27 +271,6 @@ class App extends CLIColors{
             "web" => $wMsg,
             "cli" => $cMsg
         ];
-    }
-
-    public function getLoadBase($displayBlockName){
-        return $this->config->displayDir."/".$displayBlockName."/".$this->config->contentsFolder->load;
-    }
-
-    public function getDisplayBlock($block, $displayBlockFile){
-        return $this->config->displayDir."/".$block."/".$displayBlockFile;
-    }
-
-    public function getFragment($block, $fragmentFile){
-        global $app;
-        extract(["app" => $app]);
-        require_once($this->config->displayDir."/".$block."/".$this->config->fragmentsDir."/".$fragmentFile);
-    }
-
-    public function getDisplayFile($block, $targetDisplayFile){
-        /**
-         *  @ targetDisplayFile: specify file relative to the display load directory. Example /root/home.php
-         */
-        return $this->config->displayDir."/".$block."/".$this->config->contentsFolder->load.$targetDisplayFile;
     }
 
     public function generateError($errorMessage, $interface): void{

@@ -1,6 +1,6 @@
 # Sessions and access
 
-A session starts with every request. Use it to remember who signed in, and a plug to keep others out of a page.
+A session starts with every request. Use it to remember who signed in, and a guard to keep others out of a page.
 
 ## Session values
 
@@ -49,43 +49,70 @@ public function signIn(){
 
 ## Pages for members
 
-Write the check once, in a middleware:
+A guard is a method that decides whether a page opens. Write it once, in a middleware:
 
 ```bash
 php zlight create:middleware Member
 ```
 
 ```php
-public function only(){
+public function handle($page){
     if(!Session::exist("user_id")) redirectAndExit("/login");
+    return true;
 }
 ```
 
-A plug calls it. `display/home/plugs/membersOnly.php`:
+Then name it in `http/routes/pages.php`. For one page, in its route:
 
 ```php
-<?php $app->loader->loadMiddleware("member")->only();
+"account" => [
+    "pattern" => "/account",
+    "content" => "home/pages/account.php",
+    "guard"   => "Member"
+]
 ```
 
-Give the block a [socket](plug-and-socket.md) on its first line, before any HTML:
+For a whole part of the site, in a group. It covers every page under that address, new ones included:
 
 ```php
-<?php $app->router->plugToSocket("pageGuard"); ?>
-```
-
-And list the private pages in `http/routes/socket.php`:
-
-```php
-"pageGuard" => [
-    "account" => $config->displayDir."/home/".$config->plugsDir."/membersOnly.php",
-    "orders"  => $config->displayDir."/home/".$config->plugsDir."/membersOnly.php"
+"groups" => [
+    "/members" => ["guard" => "Member"]
 ],
 ```
 
-For a block that is private as a whole, such as an admin area, one `"*"` key covers every page, new ones included.
+| The guard | The visitor |
+|---|---|
+| Returns `true` | Sees the page |
+| Returns anything else, or nothing | Gets the 403 page |
+| Calls `redirectAndExit()` | Is sent there |
+
+A new middleware returns `false`, so a page stays closed until you have written its check. Nothing of the page runs before the guards have agreed.
+
+> [!IMPORTANT]
+> Use `redirectAndExit()`, not `redirect()`. A plain redirect does not end the guard, which then has to answer too.
+
+### Leave one page open
+
+The login page of a guarded part must not be guarded itself. `false` drops the guards of its groups:
+
+```php
+"adminLogin" => [
+    "pattern" => "/admin/login",
+    "content" => "admin/pages/login.php",
+    "guard"   => false
+]
+```
+
+### See what is guarded
+
+```bash
+php zlight check:pages
+```
+
+It lists every page with its guards, or as open to everyone.
 
 > [!WARNING]
-> A plug protects pages only. The API routes behind them need their own check, since anyone can call them directly.
+> A guard protects pages only. The API routes behind them need their own check, since anyone can call them directly.
 
 ## API routes for members
 
@@ -129,7 +156,13 @@ public function can($permission){
 }
 ```
 
-It works in a page, to hide a button, and in a controller, to refuse the action:
+A guard can ask it too, with a function in `pages.php`:
+
+```php
+"guard" => ["Member", fn($page, $app) => $app->loader->loadMiddleware("member")->can("edit-book")]
+```
+
+Both have to say yes. The method also works in a page, to hide a button, and in a controller, to refuse the action:
 
 ```php
 if(!$this->loader->loadMiddleware("member")->can("delete-book")){

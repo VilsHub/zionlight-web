@@ -30,19 +30,25 @@ Names are letters only. Each command writes the file and refreshes the class lis
 > [!WARNING]
 > These do not check for an existing file. Running one again with the same name replaces your code with the template.
 
-## Display blocks
+## Displays
 
 | Command | Makes |
 |---|---|
-| `create:display Shop` | `display/shop/`, a [block](../guides/blocks-and-contents.md) with the Zion Light look, and its styles in `public/assets/css/blocks/shop/` |
+| `create:display Shop` | `display/shop/`, a [layout](../guides/layouts-and-sections.md) with its sections and one page, and its styles in `public/assets/css/blocks/shop/` |
 
 | Option | Does |
 |---|---|
-| `--title=MyShop` | Sets the page title |
-| `--block-name=main` | Names the block file `main.php` instead of `shop.php` |
+| `--title=MyShop` | The page title in the lines of `nextStep.md` |
+| `--layout-name=main` | Names the layout `main.php` instead of `layout.php` |
 | `--own-template` | Leaves the header and footer empty, for your own design |
 
-It stops when the block already exists. The new folder's `nextStep.md` lists what to do next.
+It stops when the folder already exists. The new folder's `nextStep.md` holds the lines to add to `http/routes/pages.php`.
+
+## Pages
+
+| Command | Does |
+|---|---|
+| `check:pages` | Lists every page with its guards, and names what is wrong in `http/routes/pages.php`. Ends with status 1 when it finds a problem |
 
 ## Database
 

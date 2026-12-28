@@ -1,3 +1,68 @@
+# Version 2.0.0
+
+The pages of a site are now listed in one file, `http/routes/pages.php`. It replaces plug and socket, the route map and the chain of display blocks. Existing sites must follow the upgrade steps below. API routes, models, controllers and commands for the database work as before.
+
+## Added
+- `http/routes/pages.php`: each route says its address, contents, layout, title, guard, data and sections. Groups give these to every page under an address
+- Values in an address have names: `/user/;id:[0-9]+` gives `$page->params["id"]`
+- Guards. Only `true` opens a page, anything else is a 403. A misspelled key in the file is an error, so it cannot leave a page open
+- `data`, a function that loads what a page needs before the layout runs, and can set the title or answer 404
+- `$page` in every layout, section and content file: `title`, `params`, `query`, `data`, `section()`, `content()`, `url()` and `showError()`
+- `$page->url($route, $values)` and `$app->router->url()` make an address from the name of a route
+- `php zlight check:pages` lists every page with its guards, and names what is wrong in the file
+- A middleware made with `create:middleware` has a `handle($page)` method, ready to be used as a guard. It returns `false` until you write the check
+- Your own page for each error status, 403 included
+
+## Changed
+- Only addresses in `pages.php` open. A page is no longer found by its file name
+- `create:display` makes `layout.php`, `sections/` and `pages/`. `--block-name` is now `--layout-name`
+- A mistake in the list of pages is shown with its details in `development`
+- A system application is set up with `routeFiles` (`pages`, `apiHandler`) and `displayDir`
+- A `:` in the pattern of an API route has no meaning anymore
+- `/error/403` and `/error/404` are not addresses of their own anymore. The files of `errors` in `pages.php` are shown where the error happens
+
+## Fixed
+- An API route with a number in its address also answering other spellings of it, such as `/api/1e1/5` for `/api/10/{id}`
+
+## Removed
+- `http/routes/content.php`, `http/routes/socket.php` and `http/handlers/web.php`
+- `$app->router`: `plugToSocket()`, `showContent`, `listen()`, `error()`, `data`, `params`, `validateData()`, and the settings `defaultBaseFile`, `error404File`, `error404URL`, `dynamicRoute`, `maskExtension`, `useWordSeperator` and `wordSeperator`
+- `$app->getFragment()`, `getDisplayBlock()`, `getLoadBase()`, `getDisplayFile()` and `setPageTitle()`, and the same methods of `$systemAppsHandler`
+- `Route::block()`, `type()`, `dynamicInfo()` and `parseRegex()`
+- `contentsFolder`, `plugsDir` and `fragmentsDir` of `config/app.php`
+
+## Upgrading from 1.x
+Coming from 1.3.x, follow the steps of 1.4.0 below as well, except those about `http/handlers/web.php` and `http/routes/content.php`.
+
+1. Take the new `app/init.php`, `zlight`, `app/lib` system files and `app/assets/templates`, and run `composer dump-autoload -o`
+2. In `config/app.php`, add `"pagesFile" => $root."/http/routes/pages.php"` and remove `contentsFolder`, `plugsDir` and `fragmentsDir`
+3. Take the sample `http/routes/pages.php`, and write a route for **every** page, those that were found by their file name included. Your files may stay where they are: name them by their path under `display/`
+4. Turn the old parts into the new ones:
+
+| 1.x | 2.0 |
+|---|---|
+| A condition of `web.php` | A group with a `layout` |
+| `"/:user/{[0-9]+}" => "/root"` | `"pattern" => "/user/;id:[0-9]+"` with its `content` |
+| `$app->router->plugToSocket("links")` | `$page->section("links")` |
+| A page key of a socket | `sections` of that route |
+| The `"*"` key of a socket | `everyPage`, or `sections` of a group |
+| A plug that guards a page | `guard` of the route or group, which must return `true` |
+| A plug that loads data | `data` of the route |
+| `$app->getFragment("home", "head.php")` | `$page->section("head")` |
+| `$app->router->showContent` | `$page->content()` |
+| `$app->setPageTitle("...")` | `title` of the route, or `$page->title` in its data function |
+| `$app->router->data[0]` | `$page->params["id"]` |
+| `$app->router->params` | `$page->query` |
+| `$app->router->validateData(["a", "b"])` | A pattern: `;size:a\|b` |
+
+5. **Values of an address are not escaped anymore.** Print `$page->params` through `htmlspecialchars()`. They are decoded, so take `rawurldecode()` away
+6. A `*` plug and a page's own plug were both printed. A page's own section now replaces the common one, so use two sections, or list both files
+7. An address with hyphens needs them in its pattern, and `/login.java` needs a route of its own
+8. Move the error pages to `display/error/403.php` and `404.php`, or name your own under `errors`. Remove the `ErrorDocument` lines from `public/.htaccess`
+9. For each system application in `config/applications.php`, leave `pages` and `apiHandler` in `routeFiles`, put `displayDir` in place of `displayMaps`, and write its `http/routes/pages.php`
+10. Delete `http/routes/content.php`, `http/routes/socket.php` and `http/handlers/web.php`
+11. Run `php zlight check:pages`, and see that every private page has its guard
+
 # Version 1.4.0
 
 ## Added

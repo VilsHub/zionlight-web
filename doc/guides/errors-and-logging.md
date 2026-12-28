@@ -4,17 +4,24 @@ A page answers an error with an HTML page, and an API route answers it in JSON, 
 
 ## Unknown addresses
 
-An address without a page shows `display/error/contents/load/root/404.php` with status 404. Edit that file to match your site.
+An address without a page shows `display/error/404.php` with status 404. Edit that file to match your site. `errors` in `http/routes/pages.php` says which file belongs to which status:
+
+```php
+"errors" => [
+    403 => "error/403.php",
+    404 => "error/404.php"
+],
+```
 
 To answer 404 from a page, for example when a record does not exist:
 
 ```php
-$app->router->showError("404");
+$page->showError(404);
 ```
 
-It drops what the page has printed so far, shows the same file and ends the request.
+It drops what the page has printed so far, shows the same file and ends the request. A status without a file gets a plain error page.
 
-`display/error/` also holds `403.php` and `419.php`, shown at `/error/403` and `/error/419`.
+A page whose [guard](sessions-and-access.md) says no shows the file of 403.
 
 ## Your own errors
 
@@ -55,7 +62,9 @@ An uncaught exception, a failed query or a fatal error answers status 500. What 
 
 A PHP warning, such as an undefined variable, does not stop the request. In `development` and `testing` it is printed in the page. In an API answer, and in `production`, it goes to the log only.
 
-An error raised before `.env` is read, such as a mistake in `http/routes/socket.php`, never shows its details. Read the log.
+An error raised before `.env` is read, such as a mistake in `config/app.php`, never shows its details. Read the log.
+
+A mistake in the outer parts of `http/routes/pages.php` (`everyPage`, `groups` or `errors`) stops the API routes too, since the file is read on every request. `php zlight check:pages` finds it first.
 
 ## The log
 

@@ -3,7 +3,7 @@ require_once("./app/lib/classes/system/helpers/CLIColors.php");
 class Console extends CLIColors{
     use Commands, Schema, Database, Data;
     public $app, $configs, $dbInfo, $fileSystem, $argc, $argv;
-    private $version  = "1.4.0";
+    private $version  = "2.0.0";
     private $commands =[
         "create" => [
             "middleware",
@@ -53,6 +53,9 @@ class Console extends CLIColors{
         ],
         "seed" => [
             "db"
+        ],
+        "check" => [
+            "pages"
         ]
     ];
 
@@ -108,7 +111,7 @@ class Console extends CLIColors{
         $list .= "\n\t".$this->color(" - Create trait", "yellow", "black")." \t".$this->color("create:trait", "green", "black")." traitName";
         $list .= "\n\t".$this->color(" - Create schema", "yellow", "black")." \t".$this->color("create:schema", "green", "black")." schemaName";
         $list .= "\n\t".$this->color(" - Create database", "yellow", "black")." \t".$this->color("create:db", "green", "black")." databaseName";
-        $list .= "\n\t".$this->color(" - Create display", "yellow", "black")." \t".$this->color("create:display", "green", "black")." displayBlockName [options ...]";
+        $list .= "\n\t".$this->color(" - Create display", "yellow", "black")." \t".$this->color("create:display", "green", "black")." displayName [options ...]";
         $list .= "\n\t".$this->color(" - Create seeder", "yellow", "black")." \t".$this->color("create:seeder", "green", "black")." seederName [options ...]";
         echo "\n\n";
         
@@ -144,6 +147,9 @@ class Console extends CLIColors{
 
         $list .= "\n".$this->color(" SEED", "light_purple", "black");       
         $list .= "\n\t".$this->color(" - Seed DB", "yellow", "black")." \t\t".$this->color("seed:db", "green", "black")." seederName";
+
+        $list .= "\n".$this->color(" CHECK", "light_purple", "black");
+        $list .= "\n\t".$this->color(" - Check pages", "yellow", "black")." \t".$this->color("check:pages", "green", "black");
 
         echo $list;
         echo "\n\n";
@@ -226,6 +232,11 @@ class Console extends CLIColors{
                 $object = $CommandInfo["object"];
                 $this->validateCommandActionObject($exec, $object);
                 $this->seed($object);
+                break;
+            case 'check':
+                $object = $CommandInfo["object"];
+                $this->validateCommandActionObject($exec, $object);
+                $this->check($object);
                 break;
             default:
                 # code...
@@ -566,7 +577,7 @@ class Console extends CLIColors{
                 //check if display exist
                 $displayPath    = $this->configs->displayDir."/".strtolower($name);
                 $assetsPath     = $this->configs->publicDir."/assets/css/blocks/".strtolower($name);
-                $options        = $this->getOptions("", ["title:", "own-template", "block-name:"]);
+                $options        = $this->getOptions("", ["title:", "own-template", "layout-name:"]);
 
                 if (is_dir($displayPath)){
                     //Display already exist
@@ -575,55 +586,33 @@ class Console extends CLIColors{
                     //get passed options
                     $ownTemplate = array_key_exists("own-template", $options);
                     $ownTitle    = array_key_exists("title", $options);
-                    $blockName   = array_key_exists("block-name", $options);
 
-
-                    //set page title
-                    $pageTitle = $ownTitle? $options["title"]["data"]:"Sample page title";
-
-                    //set block name
-                    $blockName = $blockName? $options["block-name"]["data"]:strtolower($name);
-
-                    //pare display name
+                    $pageTitle  = $ownTitle? $options["title"]["data"]:"Sample page title";
+                    $layoutName = array_key_exists("layout-name", $options)? $options["layout-name"]["data"]:"layout";
                     $parsedName = strtolower($name);
-                    
-                    //Create Directories
-                    mkdir($displayPath."/".$this->configs->contentsFolder->load."/root", 0777, true);
-                    mkdir($displayPath."/".$this->configs->contentsFolder->xhr, 0777, true);
-                    mkdir($displayPath."/fragments", 0777, true);
-                    mkdir($displayPath."/plugs", 0777, true);
 
-                    if (!is_dir($this->configs->publicDir."/assets/css/blocks/".strtolower($name))) mkdir($this->configs->publicDir."/assets/css/blocks/".strtolower($name), 0777, true);
+                    //Create Directories
+                    mkdir($displayPath."/pages", 0777, true);
+                    mkdir($displayPath."/sections", 0777, true);
+                    if (!is_dir($assetsPath)) mkdir($assetsPath, 0777, true);
 
                     //create new display
-                    $indexContent   = $this->getTemplate("display", "index", ["{$name}" => ["lines" => [2], "placeHolder" => "displayName"]]);
-
-
-                    if ($blockName == $parsedName){ 
-
-                        $nextStepPlaceHolderProp = [
-                            "{$blockName}.php" => ["lines" => [39], "placeHolder" => "blockName.php"]
-                        ];
-
-                    }else{
-                        $nextStepPlaceHolderProp = [
-                            "{$blockName}" => ["lines" => [39], "placeHolder" => "blockName"]
-                        ];
-                    }
-
-                    $nextStepPlaceHolderProp[$parsedName] = ["lines" => [23, 28, 37, 39, 40, 47, 54], "placeHolder" => "displayName"];
-                    
-                    $nextStep       = $this->getTemplate("others", "nextStep", $nextStepPlaceHolderProp);
+                    $indexContent   = $this->getTemplate("display", "index", [$parsedName => ["lines" => [2], "placeHolder" => "displayName"]]);
+                    $nextStep       = strtr($this->getTemplate("others", "nextStep"), [
+                        "displayName"   => $parsedName,
+                        "layoutName"    => $layoutName,
+                        "pageTitle"     => addcslashes($pageTitle, "\\\"$")
+                    ]);
 
                     if($ownTemplate){//don't use zlight template
-                        $displayContent     = $this->getTemplate("display", "content_r", [$parsedName => ["lines" => [6, 11, 15], "placeHolder" => "displayName"]]);
+                        $displayContent     = $this->getTemplate("display", "layout_r");
                         $footerContent      = $this->getTemplate("display", "footer_r");
                         $headerContent      = $this->getTemplate("display", "header_r");
                         $sampleStyleContent = $this->getTemplate("style", "sample");
-                        $headContent        = $this->getTemplate("display", "head__r", ["{$pageTitle}" =>["lines" => [3], "placeHolder" => "pageTitle"], strtolower($name)  => ["lines" => [4], "placeHolder" => "displayName"]]);    
+                        $headContent        = $this->getTemplate("display", "head__r", [$parsedName => ["lines" => [4], "placeHolder" => "displayName"]]);    
 
                     }else{//Use zlight template
-                        $displayContent     = $this->getTemplate("display", "content", [$parsedName => ["lines" => [6, 12, 16], "placeHolder" => "displayName"]]);
+                        $displayContent     = $this->getTemplate("display", "layout");
                         $footerContent      = $this->getTemplate("display", "footer");
                         $headerContent      = $this->getTemplate("display", "header");
                         $contentStyleContent= $this->getTemplate("style", "content");
@@ -633,15 +622,15 @@ class Console extends CLIColors{
                         $mediumStyleContent = $this->getTemplate("style", "medium");
                         $largeStyleContent  = $this->getTemplate("style", "large");
                         $smallStyleContent  = $this->getTemplate("style", "small");
-                        $headContent        = $this->getTemplate("display", "head", ["{$pageTitle}" =>["lines" => [3], "placeHolder" => "pageTitle"], strtolower($name)  => ["lines" => [4,5,9,10,11], "placeHolder" => "displayName"]]);    
+                        $headContent        = $this->getTemplate("display", "head", [$parsedName => ["lines" => [4,5,9,10,11], "placeHolder" => "displayName"]]);    
                     }
                    
 
-                    $displayFile        = $displayPath."/".$blockName.".php";
-                    $headFile           = $displayPath."/fragments/head.php";
-                    $headerFile         = $displayPath."/fragments/header.php";
-                    $footerFile         = $displayPath."/fragments/footer.php";
-                    $indexFile          = $displayPath."/contents/load/root/index.php";
+                    $displayFile        = $displayPath."/".$layoutName.".php";
+                    $headFile           = $displayPath."/sections/head.php";
+                    $headerFile         = $displayPath."/sections/header.php";
+                    $footerFile         = $displayPath."/sections/footer.php";
+                    $indexFile          = $displayPath."/pages/index.php";
                     $sampleStyleFile    = $assetsPath."/sample.css";
                     $contentStyleFile   = $assetsPath."/content.css";
                     $fontStyleFile      = $assetsPath."/font.css";
@@ -680,10 +669,10 @@ class Console extends CLIColors{
                         }
                        
                         $this->executeWrite($nextStepFile, $nextStep);
-                        $this->success(["New display block : ",$name, " has been created successfully in the directory: ".$this->configs->displayDir]);
+                        $this->success(["New display : ",$name, " has been created successfully in the directory: ".$this->configs->displayDir]);
 
                     }else{
-                        $this->error(["Error encountered while creating the : ", $name, " display block"]);
+                        $this->error(["Error encountered while creating the : ", $name, " display"]);
                     }
                 }
             case 'seeder':

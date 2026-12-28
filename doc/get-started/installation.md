@@ -38,7 +38,7 @@ A new project comes with a few sample pages:
 | Address | Shows |
 |---|---|
 | `/` | The welcome page |
-| `/login` | A page found by its file name |
+| `/login` | A page with its own title |
 | `/product/shoes` | A page that takes a value from the address |
 | `/nothing-here` | The 404 page |
 | `/api/sample` | A JSON answer |

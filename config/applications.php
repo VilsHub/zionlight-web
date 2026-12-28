@@ -9,18 +9,10 @@ $systemApps = new SystemApplications();
 // $systemApps->config("zdash", "nameSpace","vilshub/zdash");
 // $systemApps->config("zdash", "configInUse", "vendor"); // vendor or system
 // $systemApps->config("zdash", "routeFiles", [
-//     "socket"        => "/http/routes/socket.php",
-//     "content"       => "/http/routes/content.php",
-//     "webHandler"    => "/http/handlers/web.php",
+//     "pages"         => "/http/routes/pages.php",
 //     "apiHandler"    => "/http/handlers/api.php"
 // ]);
-// $systemApps->config("zdash", "displayMaps", [
-//     "displayDir"    => "display", //relative to package root
-//     "loadDirName"   => "contents/load", //relative to the display block directory under the displayDir
-//     "xhrDirName"    => "contents/xhr", //relative to the displays block directory under the displayDir
-//     "plugsDir"      => "plugs", //relative to the displays directory block under the displayDir
-//     "fragmentsDir"  => "fragments" //relative to the displays directory block under the displayDir
-// ]);
+// $systemApps->config("zdash", "displayDir", "display"); //relative to package root
 
 
 return $systemApps;

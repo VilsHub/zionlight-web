@@ -1,28 +1,32 @@
 # Introduction
 
-Zion Light Web is a small PHP framework for websites. You write pages in plain HTML and PHP; it picks the page for each address, puts the shared layout around it, and lets every page plug its own pieces into that layout. There is no template language to learn.
+Zion Light Web is a small PHP framework for websites. You write pages in plain HTML and PHP, and list them in one file that says what each address shows and who may see it. There is no template language to learn.
 
 ## What it looks like
 
-A layout has named openings, called **sockets**:
+Every page has an entry in `http/routes/pages.php`:
 
 ```php
-<head>
-  <title>My shop</title>
-  <?php $app->router->plugToSocket("pageLinks"); ?>
-</head>
-```
-
-One file says what each page puts in them, its **plugs**:
-
-```php
-"pageLinks" => [
-    "cart"  => $config->displayDir."/home/plugs/cartLinks.php",
-    "login" => $config->displayDir."/home/plugs/loginLinks.php"
+"cart" => [
+    "pattern"  => "/shop/cart",
+    "content"  => "shop/pages/cart.php",
+    "title"    => "Your cart",
+    "guard"    => "Member",
+    "sections" => ["links" => "shop/sections/cart-links.php"]
 ]
 ```
 
-`/cart` gets the cart's stylesheet, `/login` gets the login form's, and every other page gets neither. The layout never asks which page it is showing. [Plug and socket](../guides/plug-and-socket.md) explains it in full.
+A layout prints the parts, and never asks which page it is showing:
+
+```php
+<head>
+  <title><?= htmlspecialchars($page->title) ?></title>
+  <?php $page->section("links"); ?>
+</head>
+<body><?php $page->content(); ?></body>
+```
+
+Read the entry and you know the whole page. What a part of the site shares, such as a layout or a sign-in check, is written once for a [group](../guides/page-routing.md#pages-that-share-something) of addresses.
 
 ## The model: model, route, display
 
@@ -30,14 +34,15 @@ One file says what each page puts in them, its **plugs**:
 |---|---|---|
 | Model | Runs queries and shapes the results | `app/lib/classes/application/models/` |
 | Route | Matches an address to a page or to a handler | `http/` |
-| Display | The pages: layouts, contents and plugs | `display/` |
+| Display | The pages: layouts, sections and contents | `display/` |
 
 There is **no ORM**. You write SQL with placeholders, and every statement of a model sits in one file.
 
 ## What you get
 
-- Pages found by file name, and routes with parameters checked by regular expressions.
-- Layouts, fragments and per-page plugs in plain PHP.
+- One file that lists every page, with values in addresses checked by regular expressions.
+- Layouts and sections in plain PHP, and guards that keep a page closed unless they say yes.
+- A command that checks the list and shows which pages are guarded.
 - API routes with controllers beside the pages, for forms and scripts.
 - Error pages for visitors and JSON errors for scripts, with details shown only while you develop.
 - A validator whose rules mean the same as in vUX's [FormValidator](https://docs.vilshub.net/vux/reference/form-validator/), so the browser and the server can agree on a form.

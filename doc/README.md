@@ -12,8 +12,7 @@ These pages are published at [docs.vilshub.net/zlw](https://docs.vilshub.net/zlw
 
 - [Project structure](guides/project-structure.md)
 - [Page routing](guides/page-routing.md)
-- [Blocks and contents](guides/blocks-and-contents.md)
-- [Plug and socket](guides/plug-and-socket.md)
+- [Layouts and sections](guides/layouts-and-sections.md)
 - [Forms](guides/forms.md)
 - [Sessions and access](guides/sessions-and-access.md)
 
@@ -40,7 +39,7 @@ These pages are published at [docs.vilshub.net/zlw](https://docs.vilshub.net/zlw
 ## Reference
 
 - [Command line](reference/cli.md)
-- [Router and app](reference/router.md)
+- [Page and router](reference/router.md)
 - [Request and Route](reference/request.md)
 - [Validator](reference/validator.md)
 - [DBAnt](reference/database.md)

@@ -1,6 +1,6 @@
 # Reading requests
 
-`Request::data()` reads what the browser sent: a form, the query string, a JSON body or files. It works in pages, plugs and API handlers alike.
+`Request::data()` reads what the browser sent: a form, the query string, a JSON body or files. It works in pages and API handlers alike.
 
 ## Sources
 
@@ -39,7 +39,7 @@ $tags = Request::data()->fromPost("tags", "array"); // '["a","b"]' becomes ["a",
 $comment = Request::data("clean")->fromStream("comment");
 ```
 
-Use it only for text you will print in an HTML page as it is. It is usually simpler to keep the text unchanged and escape it where you [print it](blocks-and-contents.md).
+Use it only for text you will print in an HTML page as it is. It is usually simpler to keep the text unchanged and escape it where you [print it](layouts-and-sections.md#what-a-file-can-use).
 
 > [!WARNING]
 > Never read passwords with `"clean"`, nor anything you will hash, compare or send on. The text is changed, so `a&b` would no longer be the password the user typed.

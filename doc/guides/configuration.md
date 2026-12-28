@@ -58,11 +58,12 @@ It returns one object with every path and app setting. Change the values you nee
 | `CSRFName` | `CSRF_Token` | The name of the token cookie set beside the session |
 | `apiId` | `api` | The first segment of the addresses [API routes](api-routes.md) answer |
 | `logFile` | `logs/logdata.log` | Where errors are written |
-| `assetLinks` | See the file | Addresses of outside assets, for you to use in a fragment: `$app->config->assetLinks->dev["vUx"]` |
-| `displayDir`, `plugsDir`, `fragmentsDir` | `display`, `plugs`, `fragments` | Where the [pages](blocks-and-contents.md) are kept |
+| `assetLinks` | See the file | Addresses of outside assets, for you to use in a page: `$app->config->assetLinks->dev["vUx"]` |
+| `displayDir` | `display` | Where the [layouts and pages](layouts-and-sections.md) are kept |
+| `pagesFile` | `http/routes/pages.php` | The [list of pages](page-routing.md) |
 | `modelsDir`, `controllersDir` and other `...Dir` keys | See the file | Where each kind of file is kept |
 
-Inside a controller the object is `$this->appConfig`, and in a page or plug it is `$app->config`. You can add keys of your own:
+Inside a controller the object is `$this->appConfig`, and in a page it is `$app->config`. You can add keys of your own:
 
 ```php
 "pageSize" => 20,
@@ -79,12 +80,7 @@ The router's own settings are in `app/init.php`, with their defaults:
 | Setting | Default | Meaning |
 |---|---|---|
 | `maintenanceMode` | `false` | `true` sends every page to the maintenance page. API routes keep working |
-| `maintenanceURL` | `/maintenance` | Where it sends them |
-| `error404File` | `display/error/contents/load/root/404.php` | The page for an unknown address |
-| `defaultBaseFile` | `index.php` | The content file used when an address names none |
-| `wordSeperator` | `-` | Left out of the address when it is matched to a file: `/about-us` opens `aboutus.php` |
-| `useWordSeperator` | `true` | `false` turns that off |
-| `maskExtension` | `.java` | An ending visitors may add: `/login.java` opens the same page as `/login` |
+| `maintenanceURL` | `/maintenance` | Where it sends them. It has to be a [route](page-routing.md) |
 
 `app/init.php` is a framework file, so carry these over when you update it.
 

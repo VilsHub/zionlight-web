@@ -9,13 +9,6 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^ index.php [L]
 
 
-## Error ErrorDocument  ##
-## Replace yourdomain with your domain
-
-ErrorDocument 403 http://yourdomain/error/403 
-ErrorDocument 404 http://yourdomain/error/404
-ErrorDocument 500 "Oopsss...... Internal server error"
-
 ##_________________________________________Cache control________________________________________##
 # Declare fonts content-type
 AddType application/vnd.ms-fontobject .eot

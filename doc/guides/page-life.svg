@@ -1,24 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 656 330" role="img" aria-labelledby="pl-t pl-d">
 <title id="pl-t">The life of a page</title>
-<desc id="pl-d">A request reaches public/index.php, then app/init.php sets up errors, config, session and .env. An address under /api goes to http/handlers/api.php. Any other goes to http/handlers/web.php, which picks a display block. The router then finds the content file, or shows the 404 page. The block runs and prints fragments, the plugs of its sockets and the contents.</desc>
+<desc id="pl-d">A request reaches public/index.php, then app/init.php sets up errors, config, session and .env. An address under /api goes to http/handlers/api.php. For any other, the router finds its route in http/routes/pages.php, or shows the 404 page. The guards let the visitor in or answer 403. Then the data is loaded and the layout prints the sections and the contents.</desc>
 <defs><marker id="pl-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-ah" d="M0,0 L10,5 L0,10 z"/></marker><marker id="pl-aha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-aha" d="M0,0 L10,5 L0,10 z"/></marker></defs>
 <text class="d-h" x="20" y="28">REQUEST</text>
 <rect class="d-box" x="20" y="40" width="145" height="66" rx="8"/><text class="d-t" x="32" y="62">index.php</text><text class="d-s" x="32" y="81">every address that</text><text class="d-s" x="32" y="97">is not a file</text>
 <path class="d-l" d="M165,73 H175" marker-end="url(#pl-ah)"/>
 <rect class="d-box" x="177" y="40" width="145" height="66" rx="8"/><text class="d-t" x="189" y="62">init.php</text><text class="d-s" x="189" y="81">errors, config,</text><text class="d-s" x="189" y="97">session, .env</text>
 <path class="d-la" d="M322,73 H332" marker-end="url(#pl-aha)"/>
-<rect class="d-box-a" x="334" y="40" width="145" height="66" rx="8"/><text class="d-t" x="346" y="62">web.php</text><text class="d-s" x="346" y="81">picks the block,</text><text class="d-s" x="346" y="97">the layout</text>
+<rect class="d-box-a" x="334" y="40" width="145" height="66" rx="8"/><text class="d-t" x="346" y="62">router</text><text class="d-s" x="346" y="81">finds the route</text><text class="d-s" x="346" y="97">in pages.php</text>
 <path class="d-la" d="M479,73 H489" marker-end="url(#pl-aha)"/>
-<rect class="d-box-a" x="491" y="40" width="145" height="66" rx="8"/><text class="d-t" x="503" y="62">router</text><text class="d-s" x="503" y="81">finds the page's</text><text class="d-s" x="503" y="97">content file</text>
+<rect class="d-box-a" x="491" y="40" width="145" height="66" rx="8"/><text class="d-t" x="503" y="62">guards</text><text class="d-s" x="503" y="81">let the visitor in,</text><text class="d-s" x="503" y="97">or answer 403</text>
 <path class="d-l" d="M249.5,106 V148" marker-end="url(#pl-ah)"/><text class="d-s" x="258" y="132">/api</text>
 <rect class="d-box" x="177" y="150" width="145" height="66" rx="8"/><text class="d-t" x="189" y="172">api.php</text><text class="d-s" x="189" y="191">controllers,</text><text class="d-s" x="189" y="207">JSON, redirects</text>
-<path class="d-l" d="M530,106 V148" marker-end="url(#pl-ah)"/>
-<rect class="d-box" x="491" y="150" width="145" height="66" rx="8"/><text class="d-t" x="503" y="172">no file</text><text class="d-s" x="503" y="191">the 404 page, and</text><text class="d-s" x="503" y="207">the block never runs</text>
-<path class="d-la" d="M500,106 V128 H406.5 V148" marker-end="url(#pl-aha)"/>
-<rect class="d-box-a" x="334" y="150" width="145" height="66" rx="8"/><text class="d-t" x="346" y="172">the block runs</text><text class="d-s" x="346" y="191">and prints the</text><text class="d-s" x="346" y="207">page from its parts</text>
-<path class="d-la" d="M406.5,216 V252" marker-end="url(#pl-aha)"/>
+<path class="d-l" d="M406.5,106 V148" marker-end="url(#pl-ah)"/>
+<rect class="d-box" x="334" y="150" width="145" height="66" rx="8"/><text class="d-t" x="346" y="172">no route</text><text class="d-s" x="346" y="191">the 404 page, and</text><text class="d-s" x="346" y="207">nothing else runs</text>
+<path class="d-la" d="M563.5,106 V148" marker-end="url(#pl-aha)"/>
+<rect class="d-box-a" x="491" y="150" width="145" height="66" rx="8"/><text class="d-t" x="503" y="172">data, layout</text><text class="d-s" x="503" y="191">load what is needed,</text><text class="d-s" x="503" y="207">then print the page</text>
+<path class="d-la" d="M563.5,216 V252" marker-end="url(#pl-aha)"/>
 <rect class="d-page" x="177" y="254" width="459" height="58" rx="8"/>
-<rect class="d-mount" x="189" y="266" width="136" height="34" rx="6"/><text class="d-s" x="201" y="287">fragments</text>
-<rect class="d-mount" x="338" y="266" width="136" height="34" rx="6"/><text class="d-s" x="350" y="287">sockets + plugs</text>
+<rect class="d-mount" x="189" y="266" width="136" height="34" rx="6"/><text class="d-s" x="201" y="287">title</text>
+<rect class="d-mount" x="338" y="266" width="136" height="34" rx="6"/><text class="d-s" x="350" y="287">sections</text>
 <rect class="d-mount" x="487" y="266" width="136" height="34" rx="6"/><text class="d-s" x="499" y="287">contents</text>
 </svg>
