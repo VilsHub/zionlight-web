@@ -109,7 +109,7 @@ trait Schema {
         $run = $this->configs->db->run($sql);
         $names = [];
 
-        foreach ($run["data"] as $key => $value) {
+        foreach (is_array($run["data"]) ? $run["data"] : [] as $key => $value) { //data is not a list when nothing is tracked
             array_push($names, $value["schema_name"].".sql");
         }
         
@@ -124,7 +124,7 @@ trait Schema {
             if($track["status"]) $tracked = true;
         }else{// tracked, just reset
             $reset = $this->resetSchema($name, $tableName, false);
-            if($reset["code"] == "r1" || $reset["code"] == "r5") $tracked = true;
+            if($reset["code"] == "r1") $tracked = true;
         }
         return $tracked;
     }
@@ -180,6 +180,11 @@ trait Schema {
                                 "code"=>1
                             ];
                         }
+
+                        return [
+                            "status"=>false,
+                            "code"=>4 //the file ran but made no table, such as one holding only comments
+                        ];
 
                     }catch (\Throwable $th) {    
                         $errorMessage = "";
@@ -248,42 +253,27 @@ trait Schema {
             //reset
            
             try {
-                // drop old
-                if($replace) {
-                    $this->dropTable($trackTableName); 
-                    $run = $this->dropTable($tableName);
-                    $targetTable = $tableName;
-                }else{
-                    $run =$this->dropTable($trackTableName); 
-                    $targetTable = $trackTableName;
-                }
-                
-                if($run["status"]){
-                    //reset in tracker
-                    $this->unlogSchema($name, $targetTable);
-                    if($rebuild){
-                        $rebuildSchema = $this->buildSchema($name);
-                        if($rebuildSchema["status"]){
-                            if($rebuildSchema["code"] == 1){
-                                return [
-                                    "status"=>true,
-                                    "code"=>"r2" // reset and built successfully 
-                                ];
-                            }
-                        }
-                    }else{
-                        return [
-                            "status"=>true,
-                            "code"=>"r1"// reset successfully
-                        ];
-                    }
-                }else{
+                // drop old, a failed drop throws
+                $targetTable = $replace ? $tableName : $trackTableName;
+                $this->dropTable($trackTableName);
+                if($targetTable != $trackTableName) $this->dropTable($targetTable);
+
+                //reset in tracker
+                $this->unlogSchema($name, $targetTable);
+
+                if(!$rebuild){
                     return [
                         "status"=>true,
-                        "code"=>"r5"// no table found for dropping
+                        "code"=>"r1"// reset successfully
                     ];
                 }
-                dd($trackTableName);
+
+                $rebuildSchema = $this->buildSchema($name);
+                $built = is_array($rebuildSchema) && $rebuildSchema["code"] == 1;
+                return [
+                    "status" => $built,
+                    "code"   => $built ? "r2" : "r3" // r2: reset and built successfully, r3: reset, but not built
+                ];
             }catch (\Throwable $th) {  
                 $errorMessage = "";
                 $errorMessage .= "Schema        : ". $name." \n";
@@ -372,7 +362,7 @@ trait Schema {
         while(!$answered){
             $dLabel = $rebuild?" and rebuild again":"";
             $prompt = $this->color(" Are you sure you want to drop the entire schema {$dLabel}? Y or N ", "blue", "yellow");
-            $input  =  $this->readLine($prompt);
+            $input  =  $this->readAnswer($prompt);
             
             if($input != "n" && $input != "y"){
                 echo "Please press 'Y' for yes and 'N' for no\n";
@@ -400,6 +390,8 @@ trait Schema {
                                 }else if($state["code"] == "r1"){
                                     $this->success(["The schema: '{$name}' has been reset successfully without rebuilding","",""], false);
                                 }
+                            }else if($state["code"] == "r3"){
+                                $this->error(["The schema: '{$name}' has been reset, but could not be rebuilt","",""], false);
                             }
                         }else{//reset already
                             $this->warning(["The schema : '{$name}' has already been reset","",""]);

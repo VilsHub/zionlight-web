@@ -2,19 +2,19 @@
 use vilshub\http\Request;
 
 //Set blocks
-if(Request::$uri == $root){
+if(Request::$path == $root){
 
     $block      = $app->getDisplayBlock("home", "mainPublic.php");
     $baseDir    = $app->getLoadBase("home");
     $app->router->listen($block, $baseDir);
 
-}else if(Route::block($maintenance, Request::$uri)){
+}else if(Route::block($maintenance, Request::$path)){
 
     $block      = $app->getDisplayBlock("maintenance", "maintenance.php");
     $baseDir    = $app->getLoadBase("maintenance");
     $app->router->listen($block, $baseDir);
 
-}else if(Route::block($error, Request::$uri)){
+}else if(Route::block($error, Request::$path)){
 
     $block      = $app->getDisplayBlock("error", "error.php");
     $baseDir    = $app->getLoadBase("error");

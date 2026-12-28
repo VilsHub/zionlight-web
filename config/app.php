@@ -50,7 +50,7 @@ $appsPublicDir      = $mainDir."/public/apps/";
 //assets links
 $assetLinks         = [ 
     "dev"   => [
-        "vUx" => "http://library.vilshub.com/lib/vUX/4.0.0/",
+        "vUx" => "http://library.vilshub.net/lib/vUX/4.0.0/",
     ],
     "live"  => [
         "vUx" => "/library/vUx/vUX-4.0.0.beta.js",
@@ -132,6 +132,11 @@ return (object) [
     "permissions"       => $permissions,
 
     //Will hold the application environments, defined in the .env files on runtime
-    "appEnvs"           => []
+    "appEnvs"           => [],
+
+    //Database connections, opened on runtime
+    "db"                => null,
+    "pdo"               => null,
+    "xPDO"              => null
 ];
 ?>

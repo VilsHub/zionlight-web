@@ -8,6 +8,8 @@ use vilshub\http\Request;
 use vilshub\validator\Validator;
 
 class Route{
+    public static $matched = false; //true once a route has answered the request
+
     private static function checkRouteType($route){
       if(strpos($route, "{") === FALSE){
         return "static";
@@ -26,13 +28,16 @@ class Route{
       $parsedPattern = trim($pattern, "{}");
       return $parsedPattern;
     }
+    public static function path($uri){ //the query string is not part of the route
+      return explode("?", $uri, 2)[0];
+    }
     public static function segments($path){
       return explode("/",trim($path, "/"));
     }
     private static function dynamicRouteQuery($route, $uri){
       $data=[];$matched=null;
       $routeSegments      = self::segments($route);
-      $uriSegments        = self::segments($uri);
+      $uriSegments        = self::segments(self::path($uri));
       $totalURISegment    = count($uriSegments);
       $totalRouteSegment  = count($routeSegments);
       $segmentDifference  = $totalURISegment - $totalRouteSegment;
@@ -141,33 +146,32 @@ class Route{
       ];
     }
     private static function executeCallBack($callBack, $data){
+      self::$matched = true;
       if(is_string($callBack)){//create class and call method
         $controllerInfo = explode("@", $callBack);
         $className      = $controllerInfo[0];
 
-        try {   
-          $dice = new Dice;
-          $buildClass = $dice->create($className);
-          $methodName = $controllerInfo[1];
-          call_user_func_array(array($buildClass, $methodName), $data); 
-        }catch (\Throwable $th) { 
-          trigger_error($th);
-        }        
+        //Exceptions are left to ErrorHandler
+        $dice = new Dice;
+        $buildClass = $dice->create($className);
+        $methodName = $controllerInfo[1];
+        call_user_func_array(array($buildClass, $methodName), $data); 
       }else if(is_callable($callBack)){ //execute function
         call_user_func_array($callBack, $data);
       }
     }
     
     public static function validateRoute($route, $handlerOrCm, $for){
+      if(self::$matched) return; //the first route that matches answers the request
       $routeType  = self::checkRouteType($route);
-      $url        = $_SERVER["REQUEST_URI"];
+      $url        = self::path($_SERVER["REQUEST_URI"]);
       if($routeType == "dynamic"){ 
-        $dynamicRouteInfo = self::dynamicRouteQuery($route, $url, $for);
-        if($dynamicRouteInfo["matched"] === true){
+        $dynamicRouteInfo = self::dynamicRouteQuery($route, $url);
+        if($dynamicRouteInfo["matched"] === true && $dynamicRouteInfo["segmentDifference"] == 0){
           self::executeCallBack($handlerOrCm, $dynamicRouteInfo["data"]);
         }
       }else{
-        if($url == $route){
+        if(rtrim($url, "/") == rtrim($route, "/")){
           self::executeCallBack($handlerOrCm, []);
         }
       }
@@ -179,7 +183,7 @@ class Route{
 
     public static function block($route, $uri){
       $routeBlock         = self::segments($route);
-      $uriBlock           = self::segments($uri);
+      $uriBlock           = self::segments(self::path($uri));
       $totalURISegments   = count($uriBlock);
 
       if($totalURISegments > 0 ){

@@ -34,7 +34,7 @@ After successful creation of your display file, kindly take the following steps 
 
     ```php
     ...
-    else if(Route::block($displayName, Request::$uri)){
+    else if(Route::block($displayName, Request::$path)){
 
       $block      = $app->getDisplayBlock("displayName", "blockName.php");
       $baseDir    = $app->getLoadBase("displayName");

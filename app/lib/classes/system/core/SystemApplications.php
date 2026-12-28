@@ -60,7 +60,7 @@ class SystemApplications
             if (!isset($this->appsInstances[$id]->configInUse)) trigger_error("The application settings '".style::color("configInUse", "black")."' has not been specified, specify using the method'".style::color(" SystemApplicationsObj->config() ", "black")."' before attempting to set route files");
             
             $nameSpace  = "/".$this->appsInstances[$id]->nameSpace;
-            $space      = $this->appsInstances[$id]->configInUse == "vendor"? $this->appConfig->vendorDir.$nameSpace:$this->config->applicationDataDir.$nameSpace;
+            $space      = $this->appsInstances[$id]->configInUse == "vendor"? $this->appConfig->vendorDir.$nameSpace:$this->appConfig->appsDataDir.$nameSpace;
             $tempArray  = [];
 
             array_map(function ($key, $value) use ($space, &$tempArray){
@@ -73,7 +73,7 @@ class SystemApplications
             if (!isset($this->appsInstances[$id]->configInUse)) trigger_error("The application settings '".style::color("configInUse", "black")."' has not been specified, specify using the method'".style::color(" SystemApplicationsObj->config() ", "black")."' before attempting to set route files");
 
             $nameSpace  = "/".$this->appsInstances[$id]->nameSpace;
-            $space      = $this->appsInstances[$id]->configInUse == "vendor"? $this->appConfig->vendorDir.$nameSpace:$this->config->applicationDataDir.$nameSpace;
+            $space      = $this->appsInstances[$id]->configInUse == "vendor"? $this->appConfig->vendorDir.$nameSpace:$this->appConfig->appsDataDir.$nameSpace;
             $tempArray  = [];
 
             $tempArray["displayDir"]    = $space."/".trim($value["displayDir"], "/");

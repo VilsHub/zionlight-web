@@ -7,9 +7,11 @@ require_once(dirname(__DIR__)."/app/lib/vendor/autoload.php");
 
 //register error handler
 ErrorHandler::listenForErrors();
+ErrorHandler::$json = Request::isFor("api", "api", 1); //for an error in the files below, set again once they are loaded
 
 //Load config files
 $config       = require_once(dirname(__DIR__)."/config/app.php");
+setupLogging($config->logFile); //so that a mistake in the files below is logged too
 $routes       = require_once(dirname(__DIR__)."/http/routes/content.php");
 $socketFiles  = require_once(dirname(__DIR__)."/http/routes/socket.php");
 
@@ -17,6 +19,11 @@ $socketFiles  = require_once(dirname(__DIR__)."/http/routes/socket.php");
 
 //System applications
 $systemAppsHandler = require_once(dirname(__DIR__)."/config/applications.php");
+
+//Decides how errors are answered: JSON for an API request, a page for any other
+ErrorHandler::$json = Request::isForApplication($systemAppsHandler->ids)
+  ? Request::isFor("api", $systemAppsHandler->{Request::$id}->apiId, 2)
+  : Request::isFor("api", $config->apiId, 1);
 
 //Instantiate App
 $app          = new App(new Loader, new Router($routes, $socketFiles, $config), $config);
@@ -34,14 +41,19 @@ $app->router->wordSeperator    = "-";
 
 $app->boot(new FileSystem($config->envFile));
 
+//A HEAD request is a GET whose body is not sent
+if(Request::$method == "HEAD") Request::$method = "GET";
+
+//API responses are JSON by default, a handler may send its own Content-Type
+if(ErrorHandler::$json) header("Content-Type: application/json; charset=utf-8");
+
 if(Request::isForApplication($systemAppsHandler->ids)){ //application
   
   $systemApp    = $systemAppsHandler->{Request::$id};
   $webHandler   = $systemApp->routeFiles->webHandler;
   $apiHandler   = $systemApp->routeFiles->apiHandler;
-  $apiID        = $systemApp->apiId;
   
-  if(Request::isFor("web", $apiID, 2)){
+  if(!ErrorHandler::$json){
     require_once($webHandler);
   }else{
     require_once($apiHandler);
@@ -50,11 +62,20 @@ if(Request::isForApplication($systemAppsHandler->ids)){ //application
 
 }else{ //system
 
-  if(Request::isFor("web", $config->apiId, 1)){
+  if(!ErrorHandler::$json){
     require_once(dirname(__DIR__)."/http/handlers/web.php");
   }else{
     require_once(dirname(__DIR__)."/http/handlers/api.php");
   }
   
+}
+
+//No route answered the API request
+if(ErrorHandler::$json && !Route::$matched){
+  if(Request::$method == "OPTIONS"){ //CORS preflight, headers are set by the application
+    http_response_code(204);
+  }else{
+    ErrorHandler::respond(404, "Route not found");
+  }
 }
 ?>

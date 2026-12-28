@@ -1,7 +1,7 @@
 <?php
 use vilshub\dbant\DBAnt;
 use vilshub\validator\Validator;
-use vilshub\Helpers\Style;
+use vilshub\helpers\Style;
 
 
 function loadEnv($fileSystem, &$app){
@@ -13,11 +13,17 @@ function loadEnv($fileSystem, &$app){
 
 }
 
+function parseEnvValue($value){
+    //One pair of quotes around the whole value is not part of it, so "" is empty
+    $value = trim($value);
+    if(strlen($value) > 1 && ($value[0] == '"' || $value[0] == "'") && $value[-1] == $value[0]) $value = substr($value, 1, -1);
+    return $value;
+}
 function writeEnvValues($data){
     $config = explode("=", $data);
     $key    = trim($config[0]);
     unset($config[0]);
-    $value  = trim(implode("=", $config));
+    $value  = parseEnvValue(implode("=", $config));
    
     //Write values
     $_SERVER[$key]  = $value;
@@ -112,30 +118,23 @@ function setupDBConnection(&$app, $target){
             
         } catch(\Throwable $th){
 
+            //New exception, so that the trace does not carry the database credentials
+            if(PHP_SAPI != "cli") throw new RuntimeException("Database connection failed: ".$th->getMessage());
+
             $type = (is_array($th->errorInfo)) ? "array":"string";
             
             if ($type == "array"){
                 $errorNumber = $th->errorInfo[1];    
                 $errorMessage = $app->getErrorMessage($th, $errorNumber);
-                if(PHP_SAPI != "cli"){
-                    ErrorHandler::throwError($errorNumber, $errorMessage["web"], null, null, null);
-                }else{
-                    echo "\n";
-                    $app->write($errorMessage["cli"], "light_red", "black");
-                    echo "\n";
-                    die();
-                }
+                echo "\n";
+                $app->write($errorMessage["cli"], "light_red", "black");
+                echo "\n";
                 die();
             }else{
-                $errorMessage = $app->getErrorMessage(1);
-                if(PHP_SAPI != "cli"){
-                    ErrorHandler::throwError(null, $errorMessage["web"], null, null, null);
-                }else{
-                    echo "\n";
-                    $app->write($errorMessage["cli"], "light_red", "black");
-                    echo "\n";
-                    die();
-                }
+                $errorMessage = $app->getErrorMessage($th, 1);
+                echo "\n";
+                $app->write($errorMessage["cli"], "light_red", "black");
+                echo "\n";
                 die();
             }  
 
@@ -163,9 +162,9 @@ function getAppEnv($key){
         return $_SERVER[$key];
     }else if(array_key_exists($key, $_ENV)){
         return $_ENV[$key];
-    }else if (array_key_exists($key, $app->config->appEnvs)){
-        return $app->config->appEnvs[$key];
     }
+
+    return $app->config->appEnvs[$key] ?? null; //null when .env has no such key
 
 }
 

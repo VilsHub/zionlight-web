@@ -18,6 +18,12 @@ function redirect($url){
     header("Location: {$url}");
 }
 
+function redirectAndExit($url){
+    //For a page that must not be shown: the request ends here, so its content is not sent with the redirect
+    redirect($url);
+    exit;
+}
+
 function httpTerminate($code, $message=null){
   $defaultMessages = [
     "403" => "Error 403: Access denied",
@@ -44,6 +50,10 @@ function httpTerminate($code, $message=null){
     $message = "HTTP error: something went wrong";
   }
   
+  if(ErrorHandler::$json){ //an API client expects JSON
+    ErrorHandler::respond((int) $code, $message);
+    exit;
+  }
   die($message);
 }
 ?>

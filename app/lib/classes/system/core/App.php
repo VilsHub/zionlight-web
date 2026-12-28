@@ -3,7 +3,7 @@ use vilshub\router\Router;
 use vilshub\helpers\Message;
 use vilshub\helpers\Get;
 use vilshub\helpers\Style;
-use vilshub\helpers\textProcessor;
+use vilshub\helpers\TextProcessor;
 use vilshub\validator\Validator;
 use vilshub\dbant\DBAnt;
 
@@ -197,7 +197,6 @@ class App extends CLIColors{
              $wMsg .= "<br/><span style='color:#93381a;text-transform: uppercase;font-weight: bold;'>INVALID DATABASE CREDENTIALS</span><br/>";
              $wMsg .= "<br/>Database in use = ".getAppEnv("DB_DATABASE")."<br/>";
              $wMsg .= "<br/>Database User = ".getAppEnv("DB_USER")."<br/>";
-             $wMsg .= "Database Password  = ".getAppEnv("DB_PASSWORD")."<br/>";
              $wMsg .= "<br/><span style='color:black;'>Please go the config file '<span style='font-weight: bold;'>{$this->config->envFile}</span>' and supply the database details for the current environment</span>";
              $wMsg .= "<br/><span style='color:black;'>Run the command when done: '<span style='font-weight: bold;'>php zlight initialize:db</span>'. This will guide you through a quick DB initialization process</span>";
 
@@ -205,7 +204,6 @@ class App extends CLIColors{
              $cMsg .= "INVALID DATABASE CREDENTIALS\n\n";
              $cMsg .= "\tDatabase in use \t = ".getAppEnv("DB_DATABASE")."\n";
              $cMsg .= "\tDatabase User \t\t = ".getAppEnv("DB_USER")."\n";
-             $cMsg .= "\tDatabase Password\t = ".getAppEnv("DB_PASSWORD")."\n";
              $cMsg .= "\nPlease go the config file '".$this->color($this->config->envFile, "yellow","black").$this->color("' and supply the database details for the current environment\nRun the command when done: '", "light_red","black").$this->color("php zlight initialize:db", "yellow", "black").$this->color("'. This will guide you through a quick DB initialization process", "light_red", "black");
         }else if($errorNumber == 1){
              //Web message

@@ -4,4 +4,3 @@
     Zion light &copy 2020 - <?=getdate()["year"]?>
 </div>
 </footer>
-</div>
