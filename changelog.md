@@ -30,7 +30,8 @@
 - `Auth` trait and middleware name collision, the trait is now `AuthTrait`
 - `AuthTrait::verify()` crash, and `authorize()` letting the request go on after its redirect
 - `guard()` of the `Auth` middleware and of `AuthTrait` sending the guarded page along with its redirect. The request now ends there, and the `Auth` sample answers 403 when no guest address is given
-- `guard()` and `authorize()` sending what was printed before the check along with their redirect
+- `guard()`, `authorize()` and `CSRF::validateToken()` sending what was printed before the check along with their redirect
+- `guard()` taking numbers written differently, such as `1e3` and `1000`, for the same value, crashing on a session value that is a list, and logging a warning when only one address is given
 - System applications with `configInUse` set to `system` crashing every page. They are read from `app/data`
 - `build:schema -new` printing PHP warnings when nothing is tracked or a schema file holds no table, and `seed:db` crashing on a seeder without data
 - Schema, data and seed commands crashing when `DB_APP` is not `true`, they now say so

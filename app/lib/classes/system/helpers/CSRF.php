@@ -77,12 +77,10 @@ class CSRF
             if(self::checkNodeToken($nodeTokenID)){
                 self::generateNodeToken($nodeTokenID);
             }else{
-                redirect("/error/419");
-                exit;
+                redirectAndExit("/error/419");
             }
         }else{
-            redirect("/error/419");
-            exit;
+            redirectAndExit("/error/419");
         }
     }
 

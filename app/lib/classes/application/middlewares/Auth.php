@@ -29,8 +29,11 @@ class Auth extends Middleware
     }
     public function guard($sessionKey, $keyValue, $urls){
         // [$guestRedirectUrl, $userRedirectUrl]
+        $urls = (array) $urls; //one address alone is the guest one
+        $urls = [$urls[0] ?? null, $urls[1] ?? null]; //both are optional
         if(Session::exist($sessionKey)){
-            if(strtolower(Session::get($sessionKey)) == strtolower($keyValue)){
+            $value = Session::get($sessionKey);
+            if(is_scalar($value) && strtolower((string) $value) === strtolower((string) $keyValue)){
                 if($urls[1] != null) redirectAndExit($urls[1]);
             }else{
                 Session::clean();
