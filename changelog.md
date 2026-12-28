@@ -8,6 +8,7 @@
 - `redirectAndExit($url)`, redirects and ends the request. `redirect($url)` still lets it go on
 - `Request::$path`, the requested address without its query string
 - The database connection opens when the first model is loaded (`DB_APP = true`)
+- Documentation, in `doc/` and at docs.vilshub.net/zlw
 
 ## Fixed
 - Boot failure on Linux, caused by the file name case of the `vilshub/*` packages
@@ -29,10 +30,16 @@
 - `Auth` trait and middleware name collision, the trait is now `AuthTrait`
 - `AuthTrait::verify()` crash, and `authorize()` letting the request go on after its redirect
 - `guard()` of the `Auth` middleware and of `AuthTrait` sending the guarded page along with its redirect. The request now ends there, and the `Auth` sample answers 403 when no guest address is given
+- `guard()` and `authorize()` sending what was printed before the check along with their redirect
 - System applications with `configInUse` set to `system` crashing every page. They are read from `app/data`
 - `build:schema -new` printing PHP warnings when nothing is tracked or a schema file holds no table, and `seed:db` crashing on a seeder without data
 - Schema, data and seed commands crashing when `DB_APP` is not `true`, they now say so
 - Sample routes for `product` and `user` pages always showing the default page
+- `showError("404")` and `validateData()` called inside a page sending the part already printed along with the 404 page
+- `create:display --own-template` linking stylesheets that are not created, and a new block without its `small.css`
+- A plug, such as one that keeps a page private, being left out when the address was written differently: `/ac-count` for `/account`, or `/index` for `/`. Socket keys now fit every address that opens the page, in any letter case, and a page does not open by its Windows short file name
+- CSRF tokens made from the time, which could be guessed. They are random now
+- `/anything/login` showing the login page, because of a sample route that is not needed: a page of one segment is found without a route
 - Function arguments and database passwords shown or logged with an error
 
 ## Changed
@@ -55,7 +62,7 @@
 - In middlewares made with `--from=auth`, change `use Auth;` to `use AuthTrait;`. In middlewares copied from the `Auth` sample, replace `guard()` and `authorize()` with the new ones, the old ones send the protected page to visitors without access
 - Take the `db`, `pdo` and `xPDO` keys of `config/app.php`
 - Add `.env` to the `.gitignore` of your project. If it was committed before, run `git rm --cached .env` and change its passwords
-
+- Remove the sample route `"/{[0-9a-zA-Z]+}"` (`$pattern`) from `http/routes/content.php` if you still have it. Pages of one segment work without it
 
 # Version 1.3.0
 

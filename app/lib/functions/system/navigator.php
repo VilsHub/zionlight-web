@@ -21,6 +21,7 @@ function redirect($url){
 function redirectAndExit($url){
     //For a page that must not be shown: the request ends here, so its content is not sent with the redirect
     redirect($url);
+    while(ob_get_level() && @ob_end_clean()); //nor what was printed before the check
     exit;
 }
 

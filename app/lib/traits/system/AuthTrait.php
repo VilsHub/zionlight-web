@@ -75,7 +75,7 @@ trait AuthTrait
         }
 
         if($redirectUrl != null){
-            redirect($redirectUrl);
+            redirectAndExit($redirectUrl);
         }else{
             ErrorHandler::respond(403, "Not authorized");
         }

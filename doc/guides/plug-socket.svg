@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 656 300" role="img" aria-labelledby="ps-t ps-d">
+<title id="ps-t">Plug and socket</title>
+<desc id="ps-d">One layout has a socket named publicLinks. For the address /cart, socket.php matches the key cart and the plug cartLinks.php goes into the socket. For the address /login, the key login matches and loginLinks.php goes in instead. The rest of the layout is the same for both.</desc>
+<defs><marker id="ps-aha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-aha" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<text class="d-h" x="20" y="28">ADDRESS</text><text class="d-h" x="150" y="28">PAGE KEY</text><text class="d-h" x="310" y="28">PLUG</text><text class="d-h" x="466" y="28">THE SAME BLOCK</text>
+<rect class="d-box" x="20" y="76" width="110" height="40" rx="8"/><text class="d-t" x="32" y="101">/cart</text>
+<path class="d-la" d="M130,96 H148" marker-end="url(#ps-aha)"/>
+<rect class="d-box" x="150" y="76" width="130" height="40" rx="8"/><text class="d-t" x="162" y="101">"cart"</text>
+<path class="d-la" d="M280,96 H298" marker-end="url(#ps-aha)"/>
+<rect class="d-box-a" x="300" y="76" width="136" height="40" rx="8"/><text class="d-t" x="312" y="101">cartLinks.php</text>
+<rect class="d-page" x="466" y="40" width="170" height="112" rx="8"/><text class="d-s" x="478" y="62">head.php</text>
+<rect class="d-mount" x="476" y="76" width="150" height="40" rx="6"/><text class="d-t" x="488" y="101">publicLinks</text><text class="d-s" x="478" y="139">contents of /cart</text>
+<path class="d-la" d="M436,96 H474" marker-end="url(#ps-aha)"/>
+<rect class="d-box" x="20" y="208" width="110" height="40" rx="8"/><text class="d-t" x="32" y="233">/login</text>
+<path class="d-la" d="M130,228 H148" marker-end="url(#ps-aha)"/>
+<rect class="d-box" x="150" y="208" width="130" height="40" rx="8"/><text class="d-t" x="162" y="233">"login"</text>
+<path class="d-la" d="M280,228 H298" marker-end="url(#ps-aha)"/>
+<rect class="d-box-a" x="300" y="208" width="136" height="40" rx="8"/><text class="d-t" x="312" y="233">loginLinks.php</text>
+<rect class="d-page" x="466" y="172" width="170" height="112" rx="8"/><text class="d-s" x="478" y="194">head.php</text>
+<rect class="d-mount" x="476" y="208" width="150" height="40" rx="6"/><text class="d-t" x="488" y="233">publicLinks</text><text class="d-s" x="478" y="271">contents of /login</text>
+<path class="d-la" d="M436,228 H474" marker-end="url(#ps-aha)"/>
+</svg>

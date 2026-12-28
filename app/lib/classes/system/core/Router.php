@@ -67,14 +67,20 @@ use \Route;
 
       return $status;
     }
-    private function unmaskExtenstion($fileName, $joinSeparatedWords=true){
-      if ($this->useWordSeperator && $joinSeparatedWords){
+    private function unmaskExtenstion($fileName){
+      if ($this->useWordSeperator){
         $fileName = str_replace($this->wordSeperator, "", $fileName);
       }
       return str_replace($this->maskExtension, "", $fileName);
     }
     private function setData($data){
       $this->data = $data;
+    }
+    //The file exists under this very name. Windows also opens a file by its short name (MEMBER~1.PHP), which would
+    //show a page without its plugs
+    private function pageFileExist($filePath){
+      if(!file_exists($filePath)) return false;
+      return in_array(strtolower(basename($filePath)), array_map("strtolower", scandir(dirname($filePath)) ?: []), true);
     }
     private function displayFileExist($displayBase, $fileName){
       $status = [
@@ -86,7 +92,7 @@ use \Route;
       $fileName  = $this->useWordSeperator? $this->unmaskExtenstion($fileName) : $fileName;
       $filePath  = $displayBase."/".$fileName.".php";
 
-      $status["exist"]    = (bool) file_exists($filePath);
+      $status["exist"]    = $this->pageFileExist($filePath);
       $status["fileName"] = $fileName;
       $status["filePath"] = $filePath;
 
@@ -101,7 +107,7 @@ use \Route;
       $filePath           = $displayBase."/".$fileName.".php";
     
       if($fileName != null){//has file to check
-        if(file_exists($filePath)){//file exist
+        if($this->pageFileExist($filePath)){//file exist
           $this->setFile($filePath);
           $this->setData($id);
           return true;
@@ -366,6 +372,7 @@ use \Route;
       switch ($type) {
         case '404':
           if(file_exists($this->error404File)){
+            while(ob_get_level() && @ob_end_clean()); //the part of the page printed so far
             require($this->error404File);
             die;
           }else{
@@ -378,8 +385,14 @@ use \Route;
       }
     }
 
+    //A segment as the page lookup reads it. Every address that opens a page must fit the same socket keys, or a
+    //guard plug could be passed by writing the address differently (/ac-count, or /Account on Windows)
+    private function socketSegment($segment){
+      return strtolower($this->unmaskExtenstion($segment));
+    }
+
     private function fragmentCheck($trimUrl, $key){
-      $keysSegments = explode("|",$key);
+      $keysSegments = array_map([$this, "socketSegment"], explode("|",$key));
       $status  = null;
       $totalKeysSegments = count($keysSegments);
       if($totalKeysSegments == 2){
@@ -410,13 +423,8 @@ use \Route;
     }
 
     public function plugToSocket($name, $application=null){      
-      $trimUrl  = Route::segments($this->url);
-      $total    = count($trimUrl);
-
-      //unmask last url segment
-      $lastUrlSegment     = $this->unmaskExtenstion($trimUrl[$total-1], false);
-      $trimUrl[$total-1]  = $lastUrlSegment;
-
+      $trimUrl   = array_map([$this, "socketSegment"], Route::segments($this->url));
+      $frontPage = $this->url == "/" || $trimUrl === [$this->socketSegment(basename($this->defaultBaseFile, ".php"))];
 
       //Set socket file for either system route or application route
 
@@ -447,7 +455,7 @@ use \Route;
         //Check and plug other file
         foreach ($this->socketFiles[$name] as $key => $value) {
           if($key === "*") continue; //plugged above
-          if(($this->url == "/" && $key == "/") || ($this->url == "/index".$this->maskExtension && ($key == "/index".$this->maskExtension || $key == "/"))){
+          if($frontPage && ($key === "/" || $key === "/index".$this->maskExtension)){
             if($this->includeFile($value, $application)) break;
           }else{
             if($this->fragmentCheck($trimUrl, $key)){

@@ -611,7 +611,7 @@ class Console extends CLIColors{
                         ];
                     }
 
-                    $nextStepPlaceHolderProp[$parsedName] = ["lines" => [23, 28, 37, 39, 40, 54], "placeHolder" => "displayName"];
+                    $nextStepPlaceHolderProp[$parsedName] = ["lines" => [23, 28, 37, 39, 40, 47, 54], "placeHolder" => "displayName"];
                     
                     $nextStep       = $this->getTemplate("others", "nextStep", $nextStepPlaceHolderProp);
 
@@ -620,7 +620,7 @@ class Console extends CLIColors{
                         $footerContent      = $this->getTemplate("display", "footer_r");
                         $headerContent      = $this->getTemplate("display", "header_r");
                         $sampleStyleContent = $this->getTemplate("style", "sample");
-                        $headContent        = $this->getTemplate("display", "head", ["{$pageTitle}" =>["lines" => [3], "placeHolder" => "pageTitle"], strtolower($name)  => ["lines" => [4], "placeHolder" => "displayName"]]);    
+                        $headContent        = $this->getTemplate("display", "head__r", ["{$pageTitle}" =>["lines" => [3], "placeHolder" => "pageTitle"], strtolower($name)  => ["lines" => [4], "placeHolder" => "displayName"]]);    
 
                     }else{//Use zlight template
                         $displayContent     = $this->getTemplate("display", "content", [$parsedName => ["lines" => [6, 12, 16], "placeHolder" => "displayName"]]);
@@ -632,6 +632,7 @@ class Console extends CLIColors{
                         $layoutStyleContent = $this->getTemplate("style", "layout");
                         $mediumStyleContent = $this->getTemplate("style", "medium");
                         $largeStyleContent  = $this->getTemplate("style", "large");
+                        $smallStyleContent  = $this->getTemplate("style", "small");
                         $headContent        = $this->getTemplate("display", "head", ["{$pageTitle}" =>["lines" => [3], "placeHolder" => "pageTitle"], strtolower($name)  => ["lines" => [4,5,9,10,11], "placeHolder" => "displayName"]]);    
                     }
                    
@@ -648,6 +649,7 @@ class Console extends CLIColors{
                     $layoutStyleFile    = $assetsPath."/layout.css";
                     $mediumStyleFile    = $assetsPath."/medium.css";
                     $largeStyleFile     = $assetsPath."/large.css";
+                    $smallStyleFile     = $assetsPath."/small.css";
                     $nextStepFile       = $displayPath."/nextStep.md";
                     
 
@@ -674,6 +676,7 @@ class Console extends CLIColors{
                             $this->executeWrite($layoutStyleFile, $layoutStyleContent);
                             $this->executeWrite($mediumStyleFile, $mediumStyleContent);
                             $this->executeWrite($largeStyleFile, $largeStyleContent);
+                            $this->executeWrite($smallStyleFile, $smallStyleContent);
                         }
                        
                         $this->executeWrite($nextStepFile, $nextStep);

@@ -1,0 +1,48 @@
+# Helpers
+
+Small classes and functions available everywhere, with no `use` line.
+
+## Classes
+
+| Call | Does |
+|---|---|
+| `ErrorHandler::respond($status, $message, $code)` | Sends an error page, or JSON for an API request. `return` after it |
+| `Session::set($name, $value)` | Stores a session value |
+| `Session::get($name)` | Reads it, or `null` |
+| `Session::exist($name)` | Whether it is set |
+| `Session::id()` | The session's id |
+| `Session::clean()` | Ends the session |
+| `CSRF::putNodeToken($name)` | Prints a hidden form field with a [token](../guides/forms.md) |
+| `CSRF::validateToken($cookieName, $name)` | Checks it. A wrong one redirects to `/error/419` and ends the request |
+| `Cookie::set($name, $value, $options)` | Sends a cookie. The options are those of PHP's `setcookie()` |
+| `Cookie::get($name)`, `Cookie::exist($name)` | Read a cookie |
+| `FileSystem::upload($tmpFile, $folder, $name)` | Moves an uploaded file. `true` when it worked. It needs an existing folder and never overwrites |
+| `(new FileInfo($path))->mimeType()` | The type of a file, such as `image/png`, from its contents |
+| `Hasher::passwordHashing()->hash($password)` | Hashes a password with bcrypt, through PHP's `password_hash()` |
+| `Hasher::passwordHashing()->verify($password, $hash)` | Checks a password against its hash |
+| `DataParser::inText($text)` | Escapes HTML characters, as `"clean"` does |
+
+## Functions
+
+| Call | Does |
+|---|---|
+| `getAppEnv("KEY")` | Reads a value of `.env` |
+| `redirect($url)` | Sends a `Location` header. `return` after it, and never pass it unchecked input |
+| `redirectAndExit($url)` | The same, but drops what was printed and ends the request, for a check that must stop the handler |
+| `httpTerminate("403")` | Ends the request with a short 403, 404 or 415 answer |
+| `pluralizer("task", "s:-1", $count)` | `task` for 0 or 1, `tasks` for more |
+| `pp($value)` | Prints a value in detail, in development |
+| `dd($value)` | The same, then stops |
+
+`pluralizer()` takes the ending and how many letters to take off first, or `-1` for none. `pluralizer("query", "ies:1", 2)` gives `queries`.
+
+## The app object
+
+`$app` is ready in every block file, fragment, content file and plug. Inside a closure or function, write `global $app;` first.
+
+| Member | What it is |
+|---|---|
+| `$app->router` | The [router](router.md) |
+| `$app->loader` | Loads models, services and middlewares |
+| `$app->config` | The settings of `config/app.php` |
+| `$app->db` | The database, once connected |

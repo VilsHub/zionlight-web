@@ -5,7 +5,7 @@ A PHP framework, based on MRD (Model Route Display), an extension of the MVC Mod
 ## Installation
 It supports composer installation, with link:
 ```
-composer create-project --prefer-dist vilshub/zionlight yourProjectName dev-master
+composer create-project --prefer-dist vilshub/zionlight-web yourProjectName dev-master
 ```
 
 ### Quick guide
@@ -35,4 +35,4 @@ Aside from the conventional features which backend frameworks have, zlight has t
 
 ## Documentation ##
 
-The documentation for this framework will be provided soon, you may **Watch**, this repo for further updates.
+Read it at [docs.vilshub.net/zlw](https://docs.vilshub.net/zlw/). The pages are in this repository too, under [doc](doc/README.md).
