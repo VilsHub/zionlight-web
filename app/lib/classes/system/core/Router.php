@@ -124,7 +124,7 @@ class Router
      */
     $status = (int) $status;
     if(ErrorHandler::$json || !isset($this->errors[$status]) || !is_file($this->errors[$status])){
-      ErrorHandler::respond($status, [403 => "Access denied", 404 => "Not found"][$status] ?? "Error");
+      ErrorHandler::respond($status, [403 => "Access denied", 404 => "Not found", 429 => "Too many requests"][$status] ?? "Error");
       exit;
     }
     while(ob_get_level() && @ob_end_clean());

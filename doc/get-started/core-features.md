@@ -89,6 +89,18 @@ The validator's rules match those of vUX's [FormValidator](https://docs.vilshub.
 
 Addresses under `/api` go to controllers and answer in JSON, in the same project, for your forms and scripts. See [API routes](../guides/api-routes.md).
 
+## Commands of your own
+
+A cleanup or a report is a class with a name, a description and a `handle()` method. Run it with `php zlight`, by hand or from cron, and its exit status says whether it worked. See [your own commands](../guides/commands.md).
+
+## Slow work done once
+
+`Cache::remember()` keeps the result of a heavy query for as long as you say. It needs nothing installed. See [cache](../guides/cache.md).
+
+## Tests that see what a visitor sees
+
+`php zlight test` sends real requests to a private copy of the site, with a database of its own. See [testing](../guides/testing.md).
+
 ## Sites inside a site
 
 A system application, such as an admin panel, brings its own pages, guards and API, and answers under its own name, such as `/desk`. See [system applications](../guides/system-applications.md).

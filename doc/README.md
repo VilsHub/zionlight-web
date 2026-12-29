@@ -8,6 +8,7 @@ These pages are published at [docs.vilshub.net/zlw](https://docs.vilshub.net/zlw
 - [Core features](get-started/core-features.md)
 - [Installation](get-started/installation.md)
 - [Your first page](get-started/first-page.md)
+- [Zion Light Web and Laravel](get-started/zlight-web-and-laravel.md)
 
 ## Pages
 
@@ -22,14 +23,22 @@ These pages are published at [docs.vilshub.net/zlw](https://docs.vilshub.net/zlw
 - [API routes](guides/api-routes.md)
 - [Reading requests](guides/requests.md)
 - [Controllers and services](guides/controllers-and-services.md)
+- [Your own commands](guides/commands.md)
+- [Cache](guides/cache.md)
+- [Rate limiting](guides/rate-limiting.md)
+- [Encryption](guides/encryption.md)
+- [Mail](guides/mail.md)
+- [Queues and jobs](guides/queues.md)
 - [Validation](guides/validation.md)
 - [Database](guides/database.md)
+- [Pagination](guides/pagination.md)
 - [Schemas and data](guides/schemas-and-seeding.md)
 
 ## Running the site
 
 - [Configuration](guides/configuration.md)
 - [Errors and logging](guides/errors-and-logging.md)
+- [Testing](guides/testing.md)
 - [System applications](guides/system-applications.md)
 - [Deployment](guides/deployment.md)
 

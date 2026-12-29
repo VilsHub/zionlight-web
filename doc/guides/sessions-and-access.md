@@ -45,6 +45,7 @@ public function signIn(){
 ```
 
 - `session_regenerate_id()` gives the session a new id, so one planted before the sign-in is useless.
+- [Limit the tries](rate-limiting.md#protect-the-sign-in), or a program can guess passwords all day.
 - Use one message for both mistakes. Otherwise it tells a stranger which emails have accounts.
 
 ## Pages for members

@@ -11,6 +11,7 @@ ErrorHandler::$json = Request::isFor("api", "api", 1); //for an error in the fil
 
 //Load config files
 $config       = require_once(dirname(__DIR__)."/config/app.php");
+setupTesting($config);
 setupLogging($config->logFile); //so that a mistake in the files below is logged too
 
 //System applications

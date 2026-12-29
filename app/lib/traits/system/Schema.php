@@ -196,7 +196,7 @@ trait Schema {
                         $this->write("", "white", "red");
                         $this->write($errorMessage , "white", "red");
                         $this->write("", "white", "red");
-                        die();
+                        exit(1);
                     } 
                 } 
             }else{
@@ -284,7 +284,7 @@ trait Schema {
                 $this->write("", "white", "red");
                 $this->write($errorMessage , "white", "red");
                 $this->write("", "white", "red");
-                die();
+                exit(1);
             }  
             
         }else{

@@ -53,6 +53,8 @@ There is **no ORM**. You write SQL with placeholders, and every statement of a m
 
 It has no template engine, no asset bundler and no queue, and it works with MySQL and compatible servers only. For a JSON API without pages, use [Zion Light API Server](https://docs.vilshub.net/zlas/), which shares the same core.
 
+If you know Laravel, [Zion Light Web and Laravel](zlight-web-and-laravel.md) compares the two feature by feature.
+
 ## Next
 
 [Install it](installation.md), then make [your first page](first-page.md). To see every part working together, build the [notes site](../tutorials/notes-site.md).
