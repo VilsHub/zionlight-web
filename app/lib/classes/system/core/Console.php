@@ -3,7 +3,7 @@ require_once("./app/lib/classes/system/helpers/CLIColors.php");
 class Console extends CLIColors{
     use Commands, Schema, Database, Data;
     public $app, $configs, $dbInfo, $fileSystem, $argc, $argv;
-    private $version  = "2.0.0";
+    private $version  = "2.0.1";
     private $commands =[
         "create" => [
             "middleware",

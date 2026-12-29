@@ -40,14 +40,14 @@ There is **no ORM**. You write SQL with placeholders, and every statement of a m
 
 ## What you get
 
-- One file that lists every page, with values in addresses checked by regular expressions.
-- Layouts and sections in plain PHP, and guards that keep a page closed unless they say yes.
-- A command that checks the list and shows which pages are guarded.
+- Pages, guards and layouts described in one file, with a command that checks it.
 - API routes with controllers beside the pages, for forms and scripts.
-- Error pages for visitors and JSON errors for scripts, with details shown only while you develop.
-- A validator whose rules mean the same as in vUX's [FormValidator](https://docs.vilshub.net/vux/reference/form-validator/), so the browser and the server can agree on a form.
 - Prepared statements, transactions, schemas in plain `.sql` files, data export and seeding.
+- A validator that agrees with the one in the browser.
+- Error pages for visitors and JSON errors for scripts, with details shown only while you develop.
 - Generators for layouts, controllers, models and more.
+
+[Core features](core-features.md) shows the ones that set it apart.
 
 ## What it does not do
 

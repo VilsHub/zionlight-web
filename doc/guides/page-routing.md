@@ -26,7 +26,7 @@ Every page of the site is listed in one file, `http/routes/pages.php`. An entry 
 | `data` | | [What to load first](#load-data-before-the-page) |
 | `sections` | | The page's own [sections](layouts-and-sections.md) of the layout |
 
-A misspelled key stops the page with an error that names it, so a `gaurd` never leaves a page open.
+A misspelled key stops the page with an error that names it, so a `gaurd` never leaves a page open. It can stop other pages of the site too, so [check the file](#check-the-file) before you deploy.
 
 ## Values in an address
 

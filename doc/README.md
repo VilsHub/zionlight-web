@@ -5,6 +5,7 @@ These pages are published at [docs.vilshub.net/zlw](https://docs.vilshub.net/zlw
 ## Get started
 
 - [Introduction](get-started/introduction.md)
+- [Core features](get-started/core-features.md)
 - [Installation](get-started/installation.md)
 - [Your first page](get-started/first-page.md)
 

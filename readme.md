@@ -55,6 +55,8 @@ To close a part of the site, give its address a guard under `groups`, in the sam
 - Table data export and import, and seeders, from the command line
 - A setup wizard for the database of a new or cloned project
 
+Each is explained in [core features](doc/get-started/core-features.md).
+
 ## Commands
 
 Run them from the project's root folder.

@@ -1,3 +1,8 @@
+# Version 2.0.1
+
+## Added
+- A "Core features" page in the documentation
+
 # Version 2.0.0
 
 The pages of a site are now listed in one file, `http/routes/pages.php`. It replaces plug and socket, the route map and the chain of display blocks. Existing sites must follow the upgrade steps below. API routes, models, controllers and commands for the database work as before.
