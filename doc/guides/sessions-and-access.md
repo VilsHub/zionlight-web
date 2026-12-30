@@ -136,6 +136,8 @@ public function orders(){
 
 Call it at the top of each method. A check in the constructor cannot stop the method from running.
 
+A mobile app or another server has no session. Give it an [API token](api-tokens.md).
+
 ## Roles and permissions
 
 `config/authorization.php` maps each permission to the roles that hold it:

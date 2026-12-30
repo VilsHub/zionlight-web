@@ -53,7 +53,7 @@ The tables map each Laravel feature to its Zion Light Web equivalent. **Status**
 |---|---|---|---|
 | Middleware | Runs before and after a request, on any route | [Guards](../guides/sessions-and-access.md#pages-for-members) before a page. An API method calls its own check | Partial: nothing runs after, and API routes are not covered by guards |
 | Signing in | `Auth`, and starter kits with ready pages | [Your own login method](../guides/sessions-and-access.md#sign-in), or the ready-made ones of `AuthTrait` | Partial: no login pages, password reset or email verification |
-| API tokens and social login | Sanctum, Passport and Socialite | None | Gap |
+| API tokens and social login | Sanctum, Passport and Socialite | [`ApiToken`](../guides/api-tokens.md), and [`SocialLogin`](../guides/social-login.md) on the package league/oauth2-client | Yes |
 | Roles and permissions | Gates and policies | [`authorization.php`](../guides/sessions-and-access.md#roles-and-permissions) with a method you write, or `authorize()` of `AuthTrait` | Partial: by role, with no rules per record |
 | Password hashing | `Hash` | `Hasher`, or PHP's `password_hash()` | Yes |
 | Encryption | `Crypt` | [`Crypt`](../guides/encryption.md) | Yes |
@@ -78,12 +78,12 @@ The tables map each Laravel feature to its Zion Light Web equivalent. **Status**
 | Dependency injection | A container with bindings and service providers | [Constructors filled in by type](../guides/controllers-and-services.md#what-a-constructor-can-ask-for) | Partial: no bindings for interfaces |
 | Facades | `Cache::get()` in front of the container | Plain static classes, such as `Session::get()` | Not required |
 | Queues and jobs | Workers for slow tasks, in a database, Redis and others | [`Queue::add()`](../guides/queues.md) and `php zlight work`, in MySQL | Yes |
-| Scheduled tasks | `Schedule`, started by one cron entry | [Your own command](../guides/commands.md#run-it-from-cron) with a cron entry of its own | Partial: each task needs its entry on the server |
-| Events and broadcasting | Listeners, and WebSockets through Reverb | None | Gap |
+| Scheduled tasks | `Schedule`, started by one cron entry | [`config/schedule.php`](../guides/scheduled-tasks.md), started by one cron entry | Yes |
+| Events and broadcasting | Listeners, and WebSockets through Reverb | [`Events`](../guides/events.md) with listeners and jobs. No WebSockets | Partial: live updates need an outside service |
 | Mail and notifications | `Mail`, `Notification` | [`Mail`](../guides/mail.md) with layouts. SMS and other channels are your own code | Partial |
 | Cache | `Cache`, with several stores | [`Cache`](../guides/cache.md), in files | Partial: servers do not share it |
-| HTTP client | `Http` | None | Gap: use PHP's cURL |
-| Translations | `__()` and language files | None | Gap |
+| HTTP client | `Http` | [`HttpClient`](../guides/http-client.md) | Yes |
+| Translations | `__()` and language files | [`t()`](../guides/translations.md) and language files | Yes |
 | Error pages and API errors | An exception handler and error views | [`ErrorHandler`](../guides/errors-and-logging.md): a page for visitors, JSON for the API | Yes |
 | Logging | Channels, such as daily files and Slack | [One file](../guides/errors-and-logging.md#the-log), `logs/logdata.log` | Partial: you rotate it yourself |
 | Sites inside a site | Packages with their own routes and views | [System applications](../guides/system-applications.md) | Yes |
@@ -94,7 +94,7 @@ The tables map each Laravel feature to its Zion Light Web equivalent. **Status**
 |---|---|---|---|
 | Command line | `php artisan` | [`php zlight`](../reference/cli.md): generators, schemas, data and a development server | Yes |
 | Your own commands | `artisan make:command` | [`zlight create:command`](../guides/commands.md) | Yes |
-| Interactive shell | Tinker | None | Gap |
+| Interactive shell | Tinker | [`zlight shell`](../reference/cli.md#try-out-code), on PsySH | Yes |
 | Looking at values | `dump()`, `dd()` | [`pp()`, `dd()`](../guides/errors-and-logging.md#look-at-a-value) | Yes: while you develop, since they come from a development package |
 | Testing tools | Pest or PHPUnit, with helpers for requests and the database | [`zlight test`](../guides/testing.md): PHPUnit, with helpers for requests, the database and commands | Yes |
 | Maintenance mode | `php artisan down` | [`maintenanceMode`](../guides/deployment.md#take-the-site-down-for-a-while) in `app/init.php` | Partial: API routes keep answering |
@@ -103,7 +103,7 @@ The tables map each Laravel feature to its Zion Light Web equivalent. **Status**
 
 ## In short
 
-Of 57 features, 21 are a **yes** and seven are **not required**, because Zion Light Web compiles nothing and leaves the SQL to you. Twenty-three are **partial**: they work, with more code of your own. Six are **gaps**, such as events and translations.
+Of 57 features, 26 are a **yes** and seven are **not required**, because Zion Light Web compiles nothing and leaves the SQL to you. Twenty-three are **partial**: they work, with more code of your own. One is a **gap**: updating the framework.
 
 ## Which one to choose
 

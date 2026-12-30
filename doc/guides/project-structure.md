@@ -9,7 +9,7 @@ Where everything goes, and what happens between a request and its page.
 | `display/` | Your pages: [layouts, sections](layouts-and-sections.md) and contents |
 | `http/routes/pages.php` | The [list of pages](page-routing.md): address, contents, layout and guards |
 | `http/handlers/api.php` | Your [API routes](api-routes.md) |
-| `app/lib/classes/application/` | Your classes: `controllers/`, `models/`, `queries/`, `services/`, `middlewares/`, `commands/`, `jobs/` |
+| `app/lib/classes/application/` | Your classes: `controllers/`, `models/`, `queries/`, `services/`, `middlewares/`, `commands/`, `jobs/`, `listeners/` |
 | `app/lib/traits/application/` | Your traits |
 | `config/app.php` | Paths, the app name, session length |
 | `config/authorization.php` | Roles and permissions |
@@ -18,6 +18,7 @@ Where everything goes, and what happens between a request and its page.
 | `setup/` | `schemas/` (tables), `data/` (exported rows), `seeders/` (fake rows) |
 | `tests/` | Your [tests](testing.md) |
 | `mails/` | The messages of your [mail](mail.md), and their layout |
+| `lang/` | The [texts](translations.md) of each language |
 | `public/` | The only folder the web server may serve. `index.php` is the entry point, `assets/` holds styles, scripts and pictures |
 | `logs/logdata.log` | Errors and warnings |
 | `logs/mail/` | Messages that were not sent, because there is no mail server. Never put it under version control |

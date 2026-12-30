@@ -64,6 +64,10 @@ It returns one object with every path and app setting. Change the values you nee
 | `logFile` | `logs/logdata.log` | Where errors are written |
 | `cacheDir` | `cache` | Where the [cache](cache.md) keeps its files |
 | `trustedProxies` | None | The proxies in front of the site, for [rate limiting](rate-limiting.md#behind-a-proxy) |
+| `scheduleFile` | `config/schedule.php` | The [scheduled tasks](scheduled-tasks.md) |
+| `eventsFile` | `config/events.php` | The [events](events.md) |
+| `language` | `en` | The first [language](translations.md) of the site |
+| `langDir` | `lang` | Where its texts are |
 | `assetLinks` | See the file | Addresses of outside assets, for you to use in a page: `$app->config->assetLinks->dev["vUx"]` |
 | `displayDir` | `display` | Where the [layouts and pages](layouts-and-sections.md) are kept |
 | `pagesFile` | `http/routes/pages.php` | The [list of pages](page-routing.md) |
