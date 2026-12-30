@@ -52,6 +52,10 @@ These pages are published at [docs.vilshub.net/zlw](https://docs.vilshub.net/zlw
 
 - [Build a notes site](tutorials/notes-site.md)
 
+## Examples
+
+- [Members and a welcome email](examples/members-site.md)
+
 ## Reference
 
 - [Command line](reference/cli.md)
