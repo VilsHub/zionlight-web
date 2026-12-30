@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 656 330" role="img" aria-labelledby="pl-t pl-d">
 <title id="pl-t">The life of a page</title>
-<desc id="pl-d">A request reaches public/index.php, then app/init.php sets up errors, config, session and .env. An address under /api goes to http/handlers/api.php. For any other, the router finds its route in http/routes/pages.php, or shows the 404 page. The guards let the visitor in or answer 403. Then the data is loaded and the layout prints the sections and the contents.</desc>
+<desc id="pl-d">A request reaches public/index.php, then app/init.php starts the framework, which sets up errors, config, session and .env. An address under /api goes to http/handlers/api.php. For any other, the router finds its route in http/routes/pages.php, or shows the 404 page. The guards let the visitor in or answer 403. Then the data is loaded and the layout prints the sections and the contents.</desc>
 <defs><marker id="pl-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-ah" d="M0,0 L10,5 L0,10 z"/></marker><marker id="pl-aha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-aha" d="M0,0 L10,5 L0,10 z"/></marker></defs>
 <text class="d-h" x="20" y="28">REQUEST</text>
 <rect class="d-box" x="20" y="40" width="145" height="66" rx="8"/><text class="d-t" x="32" y="62">index.php</text><text class="d-s" x="32" y="81">every address that</text><text class="d-s" x="32" y="97">is not a file</text>

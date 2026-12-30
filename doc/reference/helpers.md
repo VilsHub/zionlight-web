@@ -40,7 +40,7 @@ Small classes and functions available everywhere, with no `use` line.
 | `t($key, $values)` | A text in the language in use. See [translations](../guides/translations.md) |
 | `redirect($url)` | Sends a `Location` header. `return` after it, and never pass it unchecked input |
 | `redirectAndExit($url)` | The same, but drops what was printed and ends the request, for a check that must stop the handler |
-| `httpTerminate("403")` | Ends the request with a short 403, 404 or 415 answer |
+| `httpTerminate("403")` | Ends the request with a short answer. 403, 404 and 415 have a message of their own, a second value replaces it, and a code outside 400 to 599 becomes 500 |
 | `pluralizer("task", "s:-1", $count)` | `task` for 0 or 1, `tasks` for more |
 | `pp($value)` | Prints a value in detail, in development |
 | `dd($value)` | The same, then stops |

@@ -59,7 +59,7 @@ It returns a list, or nothing.
 | `$app->router->url($route, $values, $query)` | The same as `$page->url()`, for a controller |
 | `$app->router->showError(404)` | The same as `$page->showError()`. An API request gets JSON |
 | `$app->router->page` | The page being shown, or `null` in an API request |
-| `$app->router->maintenanceMode` | Set in `app/init.php`: `true` closes every page |
+| `$app->router->maintenanceMode` | Set in `config/app.php`: `true` closes every page |
 | `$app->router->maintenanceURL` | Set there too: the address visitors are sent to |
 
 ## The order of a request

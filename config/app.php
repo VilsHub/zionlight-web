@@ -10,7 +10,6 @@ $mainDir            = $root."/app";
 $libDir             = $mainDir."/lib";
 $classDir           = $libDir ."/classes/application";
 $setupDir           = $root."/setup";
-$miscDir            = $mainDir."/misc";
 $logsDir            = $root."/logs";
 $cacheDir           = $root."/cache";
 $mailsDir           = $root."/mails";
@@ -56,14 +55,6 @@ $assetLinks         = [
     "live"  => [
         "vUx" => "/library/vUx/vUX-4.0.0.beta.js",
     ]
-];
-
-//Misc Files
-$miscFiles          = [
-    "db_certificate"    => $miscDir."/certs/DigiCertGlobalRootCA.crt.pem",
-    "phpini_production" => $miscDir."/php-ini/production.php",
-    "phpini_development"=> $miscDir."/php-ini/development.php",
-    "phpini_testing"    => $miscDir."/php-ini/testing.php",
 ];
 
 //Log file
@@ -121,8 +112,8 @@ return (object) [
     //App attributes
     "appName"           => "YourAppName", //Your App name, used for creating unique session name
 
-    //Misc Files
-    "miscFiles"         => (object) $miscFiles,
+    //Files of the framework that you want to replace, such as "db_certificate" => __DIR__."/my-ca.pem"
+    "miscFiles"         => (object) [],
 
     //Log file
     "logFile"           => $logFile,
@@ -139,6 +130,10 @@ return (object) [
 
     //The proxies in front of the site, by address or range, such as "10.0.0.0/8". Only they may say who the visitor is
     "trustedProxies"    => [],
+
+    //true sends every page to maintenanceURL, a route of http/routes/pages.php. API routes keep answering
+    "maintenanceMode"   => false,
+    "maintenanceURL"    => "/maintenance",
 
     //Session Expiry
     "sessionExpiry"     => (60*60)*12, // in seconds 

@@ -1,3 +1,25 @@
+# Version 3.0.0
+
+The framework is now a Composer package, `vilshub/zionlight-core`, shared with Zion Light API Server. A project holds only its own files, and `composer update` updates the framework. Pages, routes, classes, schemas and commands work as before, but an existing project has to be moved over once.
+
+## Added
+- `composer update vilshub/zionlight-core` updates the framework
+- Keys missing from `config/app.php` get their defaults, so an update does not need a new config
+
+## Changed
+- `app/init.php` and `zlight` only start the package. The folders `app/assets/templates`, `app/misc`, `app/lib/classes/system`, `app/lib/traits/system` and `app/lib/functions/system` are gone
+- `maintenanceMode` and `maintenanceURL` are set in `config/app.php`, and no longer in `app/init.php`
+- `httpTerminate()` keeps your message for any error status, and answers a code that is not one with 500, where it was 200
+- `php zlight` shows the version of the core
+
+## Upgrading from 2.x
+1. Commit your project first, so that you can go back. If you changed files of the framework, note the changes: they do not carry over. A class of your own with the name of a [framework class](https://github.com/VilsHub/zionlight-core/tree/master/src) needs another name
+2. In `composer.json`, replace `level-2/dice` and `phpmailer/phpmailer` under `require` with `"vilshub/zionlight-core": "^1.0"`. Under `autoload`, remove the `system` folders from `classmap`, and the whole `files` and `exclude-from-classmap` lists
+3. Delete `app/assets/templates`, `app/misc`, `app/lib/classes/system`, `app/lib/traits/system` and `app/lib/functions/system`. Keep a certificate or PHP settings of your own from `app/misc` elsewhere
+4. Take the new `app/init.php` and `zlight` from the [repository](https://github.com/VilsHub/zionlight-web)
+5. In `config/app.php`, remove `$miscDir` and the `$miscFiles` list, and set `"miscFiles" => (object) []`. Name only files of your own in it, such as `"db_certificate"`. If you had set `maintenanceMode` or `maintenanceURL` in `app/init.php`, add them here
+6. Run `composer update`, then `php zlight` and `php zlight check:pages`
+
 # Version 2.1.0
 
 ## Added

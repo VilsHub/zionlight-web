@@ -25,7 +25,7 @@ Where everything goes, and what happens between a request and its page.
 | `cache/` | The files of the [cache](cache.md). Never put it under version control |
 | `zlight` | The command line tool |
 
-The framework itself is in `app/init.php`, `app/lib/classes/system/`, `app/lib/traits/system/`, `app/lib/functions/system/`, `app/misc/` and `app/assets/templates/`. Leave those alone, so that you can replace them when you update. The one exception is the [page settings](configuration.md#page-settings) in `app/init.php`.
+The framework itself is not among them. It is the Composer package `vilshub/zionlight-core`, in `app/lib/vendor/`, and [one command updates it](deployment.md#update-the-framework). `app/init.php` and `zlight` only start it.
 
 ## The life of a page
 

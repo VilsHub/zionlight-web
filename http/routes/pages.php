@@ -57,7 +57,7 @@ return [
       "layout"    => false,
       "content"   => "error/419.php"
     ],
-    //shown to everyone while $app->router->maintenanceMode is true, in app/init.php
+    //shown to everyone while maintenanceMode is true in config/app.php
     "maintenance" => [
       "pattern"   => "/maintenance",
       "layout"    => false,

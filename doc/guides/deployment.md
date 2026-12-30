@@ -90,8 +90,18 @@ The first command must find no problem, and show a guard beside every private pa
 
 ## Take the site down for a while
 
-Set `maintenanceMode` to `true` in `app/init.php`. Every page then redirects to `/maintenance`, whose content is `display/maintenance/page.php`. API routes keep answering.
+Set `maintenanceMode` to `true` in `config/app.php`. Every page then redirects to `/maintenance`, whose content is `display/maintenance/page.php`. API routes keep answering.
 
-## Updating the framework
+## Update the framework
 
-There is no updater. Compare your project with the [repository](https://github.com/VilsHub/zionlight-web), copy the framework's own folders ([listed here](project-structure.md)), and read the upgrade notes in the [release notes](../../changelog.md) first.
+```bash
+composer update vilshub/zionlight-core
+```
+
+It gets the newest version that fits the one you have, and changes none of your files. Try it on your own machine and run your [tests](testing.md) before you update the server.
+
+To give the server exactly the version you tested, take `composer.lock` out of `.gitignore`, commit it, and run `composer install` there.
+
+Composer leaves out a new major version, since it can need changes in your project. To take it, read the upgrade notes in the [release notes](../../changelog.md), raise the number in `composer.json` and run the command again.
+
+A project made before version 3.0.0 has the framework among its own files. The [release notes](../../changelog.md) say how to move it over once.

@@ -97,13 +97,13 @@ The tables map each Laravel feature to its Zion Light Web equivalent. **Status**
 | Interactive shell | Tinker | [`zlight shell`](../reference/cli.md#try-out-code), on PsySH | Yes |
 | Looking at values | `dump()`, `dd()` | [`pp()`, `dd()`](../guides/errors-and-logging.md#look-at-a-value) | Yes: while you develop, since they come from a development package |
 | Testing tools | Pest or PHPUnit, with helpers for requests and the database | [`zlight test`](../guides/testing.md): PHPUnit, with helpers for requests, the database and commands | Yes |
-| Maintenance mode | `php artisan down` | [`maintenanceMode`](../guides/deployment.md#take-the-site-down-for-a-while) in `app/init.php` | Partial: API routes keep answering |
-| Framework updates | `composer update` | Copy the framework's folders by hand | Gap: there is no updater |
+| Maintenance mode | `php artisan down` | [`maintenanceMode`](../guides/deployment.md#take-the-site-down-for-a-while) in `config/app.php` | Partial: API routes keep answering |
+| Framework updates | `composer update` | [`composer update`](../guides/deployment.md#update-the-framework) | Yes |
 | Ready-made packages | A large collection made for Laravel | Any Composer package, without ready-made wiring | Partial |
 
 ## In short
 
-Of 57 features, 26 are a **yes** and seven are **not required**, because Zion Light Web compiles nothing and leaves the SQL to you. Twenty-three are **partial**: they work, with more code of your own. One is a **gap**: updating the framework.
+Of 57 features, 27 are a **yes** and seven are **not required**, because Zion Light Web compiles nothing and leaves the SQL to you. Twenty-three are **partial**: they work, with more code of your own. There is no **gap** left.
 
 ## Which one to choose
 

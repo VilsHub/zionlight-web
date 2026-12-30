@@ -81,3 +81,9 @@ Read it at [docs.vilshub.net/zlw](https://docs.vilshub.net/zlw/), or in this rep
 ## License
 
 [MIT](LICENSE)
+
+## Update the framework
+```bash
+composer update vilshub/zionlight-core
+```
+The framework is the package [vilshub/zionlight-core](https://github.com/VilsHub/zionlight-core). An update changes none of your own files.
